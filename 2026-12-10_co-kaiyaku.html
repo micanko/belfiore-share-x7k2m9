@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<title>リアルタイム集計（見本）</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+/* 社内サイト 共通の見た目（上の帯・左のメニュー・見出し・フッター）。全ページで読み込む */
+
+:root{
+  --wine:#6e2847; --wine-deep:#4f1c33; --wine-soft:#8a3a5c;
+  --ink:#2f2629; --sub:#6f6267; --faint:#9d9195;
+  --bg:#fefcfd; --card:#ffffff; --line:#e8dcdf; --line2:#f1e7ea;
+  --pink:#fcf3f6; --pink2:#f6e2e9; --pinkline:#efd3dc;
+  --gold:#9b7a37; --green:#4f7048; --greenbg:#edf4ea; --red:#b23a48;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+html,body{margin:0}
+body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink);
+  font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+svg{display:block;flex:none}
+.stripe{display:none;position:fixed;top:0;left:0;right:0;z-index:30;height:4px;background:linear-gradient(90deg,var(--wine-deep),var(--wine),var(--wine-soft),#c98a9f)}
+
+/* ── 上の帯 ── */
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:14px;height:56px;padding:0 22px;color:#fff;
+  background:linear-gradient(100deg,#5f2b3e 0%,#813d55 55%,#a35a6f 100%);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.bar .brand{font-weight:700;font-size:14.5px;color:#fff;letter-spacing:.04em;white-space:nowrap}
+.bar .brand:hover{opacity:.85}
+.bar .brand small{font-weight:500;color:rgba(255,255,255,.7);font-size:11px;letter-spacing:.22em;margin-right:10px}
+.bar .search{flex:0 1 340px;margin-left:auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+.bar .search svg{width:15px;height:15px;color:rgba(255,255,255,.8)}
+.bar .search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:13px;color:#fff}
+.bar .search input::placeholder{color:rgba(255,255,255,.7)}
+.bar .search:focus-within{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.5)}
+.bar .date{font-size:12px;color:rgba(255,255,255,.85);margin-left:8px;white-space:nowrap}
+.bar .r{margin-left:18px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:#fff}
+.bar .user{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bar .user .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);font-size:12px;font-weight:700}
+.bar .user .nm{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.bar .logout{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,.35);font-size:12px;color:#fff;white-space:nowrap}
+.bar .logout:hover{background:rgba(255,255,255,.14)}
+.bar .logout svg{width:14px;height:14px}
+.bar .pill{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:1px 10px;font-size:11.5px;white-space:nowrap}
+
+.side{position:fixed;top:56px;bottom:0;left:0;width:226px;display:flex;flex-direction:column;color:var(--ink);overflow-x:hidden;overflow-y:auto;z-index:20;
+  background:var(--pink);border-right:1px solid var(--pinkline)}
+.side::after{content:"";position:absolute;left:100px;bottom:-70px;width:240px;height:240px;border-radius:50%;border:1px solid var(--pinkline);pointer-events:none}
+/* 1007 MICA：メニューは途中で切らずに全部見せ、入りきらないときは左の帯ごとスクロールする（資料に気づかない人が出るため） */
+.side nav{flex:none;padding:8px 12px 16px;position:relative;z-index:1}
+.side .grp{font-size:10.5px;letter-spacing:.18em;color:var(--faint);padding:14px 10px 5px}
+.side nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;font-size:13px;transition:.12s}
+.side nav a:hover{background:#fff;color:var(--wine)}
+.side nav a.on{background:#fff;color:var(--wine);font-weight:700;box-shadow:0 0 0 1px var(--pinkline)}
+.side nav a svg{width:15px;height:15px;color:var(--wine-soft)}
+.side nav .n{margin-left:auto;background:#f3dde5;color:var(--wine-soft);border-radius:9px;font-size:10px;line-height:16px;padding:0 6px;font-weight:700}
+.menubtn{display:none;width:38px;height:38px;border:1px solid rgba(255,255,255,.4);border-radius:8px;background:rgba(255,255,255,.08);color:#fff;
+  align-items:center;justify-content:center;cursor:pointer;flex:none}
+.menubtn svg{width:20px;height:20px}
+.scrim{display:none}
+.side .close{display:none}
+.side .help{flex:none;padding:4px 14px 12px;position:relative;z-index:1}
+.helpbtn{display:flex;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;background:#fff;border:1px solid var(--pinkline);border-radius:6px;
+  font-size:12.5px;font-weight:700;color:var(--ink)}
+.helpbtn:hover{border-color:var(--wine-soft);color:var(--wine)}
+.helpbtn .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:#b9798f;color:#fff}
+/* 1004 MICA：件数の丸＝うすいピンク地＋濃い文字（D案）／使い方・よくある質問のアイコン＝くすみローズ #b9798f（C案） */
+.helpbtn .ic svg{width:12px;height:12px}
+.helpbtn .soon{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--line);padding:0 5px;line-height:15px}   /* 1004 チャット（準備中） */
+.side .sfoot{flex:none;margin-top:auto;padding:12px 22px 16px;font-size:11px;color:var(--faint);border-top:1px solid var(--pinkline);position:relative;z-index:1}
+.wrap{margin-left:226px;min-height:100vh;padding-top:56px}
+.layout{max-width:1180px;margin:0 auto;padding:20px 24px}
+
+.main{min-width:0}
+.title{display:flex;align-items:center;gap:10px;margin:2px 0 16px}
+.title svg{width:22px;height:22px;color:var(--wine)}
+.title h1{margin:0;font-size:21px;font-weight:500;letter-spacing:.04em}
+.title .upd{margin-left:auto;font-size:11.5px;color:var(--faint)}
+.foot{text-align:center;font-size:11px;color:var(--faint);padding:10px 0 30px}
+/* 題名の帯：どのページも同じ太さ・同じ色（ページごとの色の設定に左右されないよう、色は直に書く） */
+.pagehead{background:#fcf3f6;border-bottom:1px solid #efd3dc;padding:0 24px}
+.pagehead .in{max-width:1132px;margin:0 auto;height:84px;display:flex;align-items:center;gap:14px}
+.pagehead .pic{width:26px;height:26px;color:#6e2847;flex:none}
+.pagehead .tt{min-width:0;flex:none;max-width:60%}
+.pagehead .en{margin:0 0 2px;font-size:9.5px;letter-spacing:.24em;color:#8a3a5c;font-style:italic}
+.pagehead h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.05em;color:#6e2847;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagehead .r{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:11.5px;color:#9d9195;white-space:nowrap;min-width:0}
+/* 右側の文字が長くても題名を押しつぶさない（1003 ヨミ表で題名が消えた） */
+.pagehead .r>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbtn{font:inherit;font-size:12px;padding:4px 12px;border:1px solid #efd3dc;border-radius:6px;background:#fff;color:#6e2847;cursor:pointer}
+.pbtn:hover{border-color:#8a3a5c}
+.pbtn:disabled{opacity:.5;cursor:default}
+/* 戻るボタン：帯の中（管理トップ以外）と、ページの一番下 */
+.bar .back{display:flex;align-items:center;gap:4px;height:30px;padding:0 10px 0 6px;border-radius:7px;border:1px solid rgba(255,255,255,.35);font-size:12px;color:#fff;margin-left:6px;white-space:nowrap}
+.bar .back:hover{background:rgba(255,255,255,.14)}
+.bar .back svg{width:15px;height:15px}
+.backfoot{text-align:center;padding:26px 16px 40px}
+.backfoot a{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border:1px solid #efd3dc;border-radius:8px;background:#fff;color:#6e2847;font-size:13px;font-weight:700;font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;text-decoration:none}
+.backfoot a:hover{border-color:#8a3a5c;background:#fcf3f6}
+.backfoot svg{width:15px;height:15px}
+body:not(.bar-only) .backfoot{margin-left:226px}
+/* 上の帯だけのページ（マニュアルなど）：帯の分だけ下げる。ハンバーガーは出さない */
+body.bar-only{padding-top:56px}
+body.bar-only .wrap{margin-left:0;padding-top:0}
+body.bar-only .menubtn{display:none!important}
+/* 戻るボタンが入る分、少し狭い画面では日付を隠して1行に収める */
+@media (max-width:1180px){
+  .bar .date{display:none}
+}
+@media (max-width:900px){
+  .bar{padding:0 12px 0 10px;gap:10px;flex-wrap:wrap;height:auto;min-height:56px}
+  .bar .search{order:9;flex:1 1 100%;margin:0 0 10px}
+  .bar{position:sticky}
+  .bar .date,.bar .user .nm,.bar .logout span,.bar .back span{display:none}
+  .bar .back{padding:0 6px}
+  body:not(.bar-only) .backfoot{margin-left:0}
+  .bar .logout{padding:0 8px}
+  .bar .r{margin-left:auto}
+  .menubtn{display:flex}
+  /* 左のメニューは、ハンバーガーを押すと左から出てくる */
+  .side{top:0;width:min(82vw,300px);z-index:50;transform:translateX(-102%);transition:transform .22s ease;box-shadow:0 0 30px rgba(0,0,0,.18)}
+  body.menu-open .side{transform:none}
+  .side .close{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font-weight:700;color:var(--wine);font-size:14px}
+  .side .close button{border:0;background:none;color:var(--sub);width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
+  .side .close svg{width:20px;height:20px}
+  .scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(40,20,30,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+  body.menu-open .scrim{opacity:1;pointer-events:auto}
+  body.menu-open{overflow:hidden}
+  .wrap{margin-left:0;padding-top:0}
+  .layout{padding:12px 16px}
+  body.bar-only{padding-top:0}
+  .pagehead{padding:0 16px}
+  .pagehead .in{height:auto;min-height:72px;padding:12px 0;flex-wrap:wrap}
+  .pagehead h1{font-size:18px;white-space:normal}
+  .pagehead .r{margin-left:0;width:100%;flex-wrap:wrap;white-space:normal}
+  .title h1{font-size:18px}
+  .title .upd{font-size:11px}
+}
+@media (max-width:520px){
+  .title{flex-wrap:wrap}
+  .title .upd{margin-left:0;width:100%}
+}
+
+</style>
+<style>
+/* クーリングオフ・解約（見本 1209）。リアルタイム集計（realtime.html）と同じ部品・色。#pg の中だけに効く。既定を先に、スマホ用（@media）を最後に書く */
+#pg{--ac:var(--wine-soft);--acd:var(--wine);--lt:var(--pink);--thc:#6b5658;--r:4px;--up:#C0757B;--down:#6f90b9;}
+#pg *{box-sizing:border-box;}
+#pg button,#pg select,#pg input{font:inherit;}
+#pg .datanote{background:#fbf6ea;border:1px solid #eadfc4;border-radius:var(--r);padding:8px 12px;font-size:11.5px;color:#7a6534;margin-bottom:12px;line-height:1.7;}
+#pg .fbar{position:sticky;top:56px;z-index:20;background:rgba(254,252,253,.97);border-bottom:1px solid var(--line2);margin:0 -24px;padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;}
+#pg .grp{display:flex;align-items:center;gap:6px;}
+#pg .lbl{font-size:11.5px;color:var(--sub);white-space:nowrap;margin-right:2px;}
+#pg .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px;}
+#pg .seg button{border:0;background:none;padding:4px 11px;border-radius:3px;font-size:12.5px;color:var(--sub);cursor:pointer;white-space:nowrap;}
+#pg .seg button:hover{background:var(--lt);color:var(--acd);}
+#pg .seg button.on{background:var(--ac);color:#fff;}
+#pg select,#pg input[type=date]{font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink);height:31px;}
+#pg select{padding-right:24px;}
+#pg .ib{border:1px solid var(--line);background:#fff;border-radius:var(--r);height:31px;min-width:31px;padding:0 8px;cursor:pointer;color:var(--sub);font-size:12.5px;}
+#pg .ib:hover{background:var(--lt);color:var(--acd);}
+#pg h2{font-size:13.5px;margin:20px 0 9px;padding-bottom:5px;border-bottom:2px solid var(--ac);color:var(--ink);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+#pg h2 .s{font-size:11.5px;font-weight:400;color:var(--sub);}
+#pg .scopeline{font-size:12.5px;color:var(--sub);margin:14px 0 0;}
+#pg .scopeline b{color:var(--ink);}
+#pg .sumbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+#pg .cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
+#pg .cell{padding:7px 10px 8px;border-right:1px solid var(--line2);min-width:0;}
+#pg .cell:last-child{border-right:0;}
+#pg .cell.a{background:linear-gradient(135deg,#fff,#f8eef1);}
+#pg .cell .lb{font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pg .cell .vl{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35;white-space:nowrap;}
+#pg .cell .vl small{font-size:11px;font-weight:400;color:var(--sub);margin-left:1px;}
+#pg .cell .sm{font-size:10px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pg .strip{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);background:#fcf9fa;font-size:11.5px;color:var(--sub);}
+#pg .strip b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:3px;}
+#pg .scroll{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);}
+#pg .scroll.tall{max-height:70vh;}
+#pg table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;}
+#pg th,#pg td{padding:6px 9px;white-space:nowrap;border-right:1px solid var(--line2);border-bottom:1px solid var(--line);text-align:left;}
+#pg th:last-child,#pg td:last-child{border-right:0;}
+#pg thead th{position:sticky;top:0;background:var(--lt);color:var(--thc);font-size:11.5px;font-weight:700;z-index:3;text-align:center;}
+#pg thead tr.g2 th{top:29px;}
+#pg td.n{text-align:right;}
+#pg tbody tr:hover td{background:var(--lt);}
+#pg tr.go{cursor:pointer;}
+#pg tr.go td:first-child{color:var(--ac);font-weight:700;}
+#pg tr.go td:first-child::after{content:"›";margin-left:5px;font-weight:400;}
+#pg tr.total td{background:#faf5f4;font-weight:700;border-bottom:1px solid var(--pinkline);}
+#pg .sum1 th:first-child,#pg .sum1 td:first-child{position:sticky;left:0;z-index:2;background:var(--card);}
+#pg .sum1 thead th:first-child{z-index:4;background:var(--lt);}
+#pg .sum1 tr.total td:first-child{background:#faf5f4;}
+/* 日ごと：ほかの表と同じ幅。日が増えて入りきらなくなったら横にスクロール。項目名と「計」は端に止める */
+#pg #tDay td.n{min-width:64px;}
+#pg #tDay th:first-child,#pg #tDay td:first-child{white-space:nowrap;max-width:none;}
+#pg #tDay th.tot,#pg #tDay td.tot{position:sticky;right:0;z-index:2;border-left:1px solid var(--line);}
+#pg #tDay th.tot{background:var(--lt);}
+#pg #tDay td.tot{background:var(--card);}
+#pg #tDay thead th.tot{z-index:4;}
+#pg .tg-ol,#pg .tg-nr{white-space:nowrap;}
+#pg #tTan th:first-child,#pg #tTan td:first-child{white-space:nowrap;max-width:none;}
+#pg .tq{width:220px;max-width:100%;}
+#pg #tanHint{font-size:12px;}
+#pg #tTan td.ss{white-space:normal;min-width:110px;max-width:220px;}
+#pg .tg-ol{display:inline-block;margin-left:5px;padding:0 6px;font-size:10.5px;line-height:18px;border-radius:3px;background:#f4f1f2;color:var(--sub);font-weight:400;}
+#pg .tg-nr{display:inline-block;margin-left:5px;padding:0 6px;font-size:10.5px;line-height:18px;border-radius:3px;background:#fbf3e2;color:#8a6a24;font-weight:400;}
+#pg tr.go{cursor:pointer;}
+#pg .mu{color:var(--faint);}
+#pg .tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:3px;font-weight:700;line-height:18px;white-space:nowrap;}
+#pg .k-クーリングオフ,#pg .k-解約{background:#eef2f8;color:#5a6f92;}
+#pg .k-未入金CO{background:#f4f1f2;color:var(--sub);}
+#pg .ltools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;align-items:center;}
+#pg .chip{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:3px 10px;font-size:12px;color:var(--sub);cursor:pointer;}
+#pg .chip:hover{background:var(--lt);color:var(--acd);}
+#pg .chip.on{background:var(--ac);border-color:var(--ac);color:#fff;}
+#pg .chip .c{margin-left:4px;font-variant-numeric:tabular-nums;opacity:.8;}
+#pg .note{font-size:11px;color:var(--sub);margin-top:8px;line-height:1.75;}
+#pg .empty{color:var(--faint);text-align:center !important;padding:22px !important;}
+#pg .need{display:inline-block;font-size:10.5px;font-weight:400;color:#8a6a24;background:#fbf3e2;border-radius:3px;padding:0 6px;line-height:18px;}
+@media(max-width:1000px){ #pg .fbar{top:0;} }
+@media(max-width:900px){
+  #pg .cells{grid-template-columns:repeat(3,minmax(0,1fr));}
+  #pg .cell:nth-child(3n){border-right:0;}
+  #pg .cell:nth-child(-n+3){border-bottom:1px solid var(--line2);}
+  #pg .fbar{margin:0 -16px;padding:10px 16px;}
+}
+@media(max-width:640px){
+  #pg .fbar{position:static;margin:0;padding:0 0 4px;background:none;border-bottom:0;gap:8px;}
+  #pg .grp{width:100%;}
+  #pg .grp .lbl{width:34px;flex:none;}
+  #pg .seg{flex:1;}
+  #pg .seg button{flex:1;padding:6px 4px;}
+  #pg .grp select{flex:1;min-width:0;}
+  #pg .grp input[type=date]{flex:1;min-width:0;}
+  #pg .cell{padding:4px 6px 5px;}
+  #pg .cell .lb{font-size:9.5px;}
+  #pg .cell .vl{font-size:14px;line-height:1.3;}
+  #pg .cell .sm{font-size:9px;}
+  #pg table{font-size:12px;}
+  #pg th,#pg td{padding:6px 6px;}
+  #pg .sum1 th:first-child,#pg .sum1 td:first-child{max-width:96px;white-space:normal;}
+}
+.pgtabs{display:flex;border-bottom:1px solid var(--line);margin:0 0 14px;}
+.pgtabs a{padding:8px 18px;font-size:13px;color:var(--sub);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+.pgtabs a:hover{color:var(--wine);background:var(--pink);}
+.pgtabs a.on{color:var(--wine);border-bottom-color:var(--wine);font-weight:700;}
+@media(max-width:640px){.pgtabs a{flex:1;text-align:center;padding:8px 4px;}}
+</style>
+</head>
+<body data-page="realtime" data-shell="bar">
+<script>
+/* 社内サイト 共通の上の帯・左のメニュー。全ページで読み込む（<body data-page="..."> で今いるページに印を付ける）
+   メニューを足す・並べ替えるときは、下の MENU だけ直す */
+/* 確認リストを「やること」ごとにまとめる（1003 MICA：同じくくりは1件にして、開いた中で全部見られるように）
+   GASが item.group を付けていればそれを使う。無ければ下の対応表で決める。important:true でトップに「重要」の印
+   ★1004 左のメニューの件数も「枠の数」で出すため、admin.js からここへ移した（定義は1か所だけ。admin.js は BLOOM_groupChecks を使う） */
+var BLOOM_GROUPS = {
+  staff:  { title: 'スタッフ名簿の確認', ask: 'マスタ（②社員リスト・③オンラインスタッフ・⑦）の名前を確認・修正してください', keys: ['nomaster', 'kanji', 'notin7', 'only7'] },
+  target: { title: '月間目標の確認', ask: '⑥月間目標に今月の行を入れてください', keys: ['target'] }
+};
+function BLOOM_groupChecks(items) {
+  var out = [], byKey = {};
+  (items || []).forEach(function (it) {
+    var g = it.group || Object.keys(BLOOM_GROUPS).filter(function (k) { return BLOOM_GROUPS[k].keys.indexOf(it.key) >= 0; })[0] || it.key;
+    if (!byKey[g]) { var d = BLOOM_GROUPS[g] || { title: it.groupTitle || it.title, ask: it.ask || '', important: !!it.important, who: it.who || '' }; byKey[g] = { key: g, title: d.title, ask: d.ask, important: !!d.important, who: d.who || '', count: 0, items: [] }; out.push(byKey[g]); }
+    byKey[g].items.push(it); byKey[g].count += it.count || 0;
+  });
+  return out;
+}
+/* 確認リストの「対応しました」（1004）。管理トップ・確認リスト・左のメニューの件数で同じ判定を使うため、ここに置く（admin.js はこれを使う）
+   ・報告は項目の名前で突き合わせる。自動の確認・定例は毎月また出てくるので、20日より前の報告は今回の分と見なさない
+   ・MICAさんが「確認済みにする」を押してから1時間たったら、みんなの確認リストから消す（1004 MICA）
+       手で書いた確認事項＝消えたまま／定例＝その時期のあいだ消えたまま（20日）／
+       自動の確認＝確認済みのあとに確認リストが作り直されていたら（翌朝）、まだ残っている＝直っていないので、また出す */
+var BLOOM_REPORT_DAYS = 20, BLOOM_HIDE_MS = 3600e3;
+function BLOOM_lastReport(rows, title, recur) {
+  var lim = recur ? Date.now() - BLOOM_REPORT_DAYS * 864e5 : 0;
+  return (rows || []).filter(function (r) { return r.title === title && r.at >= lim; })[0] || null;   // 新しい順に並んでいる
+}
+// kind：'task'（手で書いた確認事項）／'routine'（定例）／'auto'（自動の確認）。builtMs＝確認リストを作った時刻
+function BLOOM_closed(rep, kind, builtMs) {
+  if (!rep || !rep.done || !rep.doneAt || Date.now() - rep.doneAt < BLOOM_HIDE_MS) return false;
+  return kind === 'auto' ? !(builtMs > rep.doneAt) : true;
+}
+function BLOOM_kind(g) { return /^routine/.test(g.key) ? 'routine' : 'auto'; }
+// 「2026/10/04 08:19」→ 時刻（日本時間）
+function BLOOM_builtMs(c) { var m = String(c && c.updated || '').match(/(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/); return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+09:00') : 0; }
+// みんなに見せる確認リスト：{ tasks:[{t,i,rep}], groups:[{g,rep}] }（消すものを除いたもの）
+function BLOOM_visibleChecks(site, checks, reports) {
+  var rows = (reports && reports.rows) || [], built = BLOOM_builtMs(checks);
+  var tasks = ((site && site.tasks) || []).map(function (t, i) { return { t: t, i: i, rep: BLOOM_lastReport(rows, t.title, false) }; })
+    .filter(function (x) { return !BLOOM_closed(x.rep, 'task', built); });
+  var groups = BLOOM_groupChecks((checks && checks.items) || []).map(function (g) { return { g: g, rep: BLOOM_lastReport(rows, g.title, true) }; })
+    .filter(function (x) { return !BLOOM_closed(x.rep, BLOOM_kind(x.g), built); });
+  return { tasks: tasks, groups: groups };
+}
+(function () {
+  var ICON = {
+  "管理トップ": "<path d=\"M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z\"/><path d=\"M9 22V12h6v10\"/>",
+  "お知らせ": "<path d=\"M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9\"/><path d=\"M13.7 21a2 2 0 01-3.4 0\"/>",
+  "確認リスト": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11\"/>",
+  "未入金管理": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/>",
+  "リアルタイム集計": "<path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/>",
+  "営業日報（日計・累計）": "<path d=\"M4 4h16v16H4z\"/><path d=\"M4 9h16M4 14h16M9 9v11M15 9v11\"/>",
+  "ヨミ表検索": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-5 3 3 5-7\"/>",
+  "ランキング": "<path d=\"M6 20V10M12 20V4M18 20v-6\"/>",
+  "問合せ検索": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/>",
+  "営業日報グラフ": "<path d=\"M4 19h16\"/><path d=\"M6 15l4-4 3 3 5-6\"/>",
+  "BLOOM月間分析": "<path d=\"M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"M8 13h8M8 17h5\"/>",
+  "マニュアル・資料": "<path d=\"M2 4h7a3 3 0 013 3v14a2 2 0 00-2-2H2z\"/><path d=\"M22 4h-7a3 3 0 00-3 3v14a2 2 0 012-2h8z\"/>",
+  "TODOリスト": "<rect x=\"3\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M4.5 7l1 1 2-2\"/><path d=\"M12 7h9\"/><rect x=\"3\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M12 17h9\"/>",
+  "報告の一覧": "<path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z\"/>",
+  "共有資料": "<path d=\"M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75\"/>",
+  "管理者用の資料": "<path d=\"M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z\"/><path d=\"M14 2v6h6\"/><rect x=\"9\" y=\"13\" width=\"6\" height=\"5\" rx=\"1\"/>",
+  "ログイン記録": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0110 0v4\"/>"
+};
+  var HELP = [["<path d=\"M2 4h7a3 3 0 013 3v14a2 2 0 00-2-2H2z\"/><path d=\"M22 4h-7a3 3 0 00-3 3v14a2 2 0 012-2h8z\"/>", "使い方"], ["<path d=\"M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>", "よくある質問"], ["<path d=\"M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z\"/>", "チャット"]];   // 1004 チャットは準備中（chat.html）
+  // [見出し or null, 表示名, 行き先, ページの印, 件数の印]
+  // ログアウトは /logout（src/worker.js）：サイトの印を消す → Cloudflareのログアウト → サイトに戻る（ログイン画面）
+  var MENU = [
+    [null, '管理トップ', '/', 'top'],
+    ['確認', 'お知らせ', '/news.html', 'news', 'newsBadge'],
+    [null, '確認リスト', '/check.html', 'check', 'checkBadge'],
+    [null, 'TODOリスト', '/private/todo.html', 'todo', 'todoBadge', 'admin'],   // 1007 管理者（MICAさん）のTODO。終わったら印を付けると消える
+    [null, '報告の一覧', '/reports.html', 'reports', 'reportBadge', 'admin'],   // 1004 確認リストの「対応しました」。管理者にだけ出す
+    [null, 'ログイン記録', '/logs.html', 'logs', null, 'admin'],
+    [null, '管理者用の資料', '/private/', 'private', null, 'admin'],   // 1004 社長案件など、管理者だけが見る資料（src/worker.js で管理者だけに返す）   // 管理者（MICAさん）にだけ出す
+    [null, '共有資料', '/shared/', 'shared', null, 'shared'],   // 1109 管理者＋決まった人（src/worker.js の SHARED_VIEWERS）だけが見る資料。メニューも /api/me の shared の人にだけ出す
+    ['ページ', 'リアルタイム集計', '/realtime.html', 'realtime'],   // 1107 カウンセリング報告をその場で数字に（bloom-sokuhou）
+    [null, '営業日報（日計・累計）', '/shared/eigyo.html', 'eigyo', null, 'shared'],   // 1109 期間と範囲を選んで、前の会社の営業日報と同じ並びの表（山田さん依頼）
+                                                                                     //   試しのあいだは共有資料（/shared/）。本番にするときは site/eigyo.html へ移し、ここを '/eigyo.html' にして 'shared' を外す（src/worker.js の EIGYO_PAGE も）
+    [null, '未入金管理', '/unpaid.html', 'unpaid'],
+    [null, 'ヨミ表検索', '/yomi.html', 'yomi'],
+    [null, 'ランキング', '/ranking.html', 'rank'],
+    [null, '問合せ検索', '/inquiry.html', 'inquiry'],
+    [null, '営業日報グラフ', 'https://drive.google.com/drive/folders/1ikWYI-xIg0_C-ubrhytnS1pyI-yY3JlL', 'graph'],   // ドライブの「日報グラフ」フォルダ（月ごとのファイルが入る）
+    [null, 'BLOOM月間分析', 'https://drive.google.com/drive/folders/1bEScBLaPQ090qoyvX0mFKSHVw1PSxZom', 'bloom'],    // ドライブの「BLOOM月間分析」フォルダ
+    ['資料', 'マニュアル・資料', '/docs.html', 'docs']
+    // 1004 「Googleドライブ」（マイドライブ）は外した：押した人の自分のドライブが開くだけで、会社の資料にたどり着かないため（MICA）
+  ];
+  // メールアドレス → 表示名。1003から「bloom 社内サイト管理」の「メンバー」タブ（/api/site）を使う。届かないときだけ下の控え
+  var NAMES = { 'micamail0327@gmail.com': '根本 実花' };
+
+  var page = document.body.getAttribute('data-page') || '';
+  // data-shell="bar"：上の帯だけを出す（マニュアルのように、ページ自身に目次があるもの）
+  var barOnly = document.body.getAttribute('data-shell') === 'bar';
+  if (barOnly) document.body.classList.add('bar-only');
+  var svg = function (body, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>'; };
+  var nav = MENU.map(function (m) {
+    return (m[0] ? '<div class="grp">' + m[0] + '</div>' : '') +
+      // 社内サイトの外（ドライブ・スプレッドシート）は新しいタブで開く
+      '<a href="' + m[2] + '"' + (/^https?:/.test(m[2]) ? ' target="_blank" rel="noopener"' : '') + (m[5] === 'admin' ? ' data-admin style="display:none"' : m[5] === 'shared' ? ' data-shared style="display:none"' : '') + (m[3] === page ? ' class="on"' : '') + '>' + svg(ICON[m[1]] || '') + m[1] +
+      (m[4] ? '<span class="n" id="' + m[4] + '" style="display:none"></span>' : '') + '</a>';
+  }).join('\n');
+  var HELP_URL = { '使い方': '/guide.html', 'よくある質問': '/faq.html', 'チャット': '/chat.html' };   // 1004 使い方ページ（guide.html）を作った
+  var help = HELP.map(function (h) { return '<a class="helpbtn" href="' + (HELP_URL[h[1]] || '/') + '"><span class="ic">' + svg(h[0], 2.4) + '</span>' + h[1] + (h[1] === 'チャット' ? '<span class="soon">準備中</span>' : '') + '</a>'; }).join('');
+
+  var html =
+    '<header class="bar">' +
+      "<button class=\"menubtn\" type=\"button\" aria-label=\"メニューを開く\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></button>" +
+      '<a class="brand" href="/" title="管理トップへ"><small>BELLE FIORE</small>管理画面</a>' +
+      (page !== 'top' ? '<a class="back" href="/" title="管理トップへ戻る">' + svg('<path d="M15 18l-6-6 6-6"/>', 2.2) + '<span>管理トップへ戻る</span></a>' : '') +
+      '<span class="date" id="today"></span><span class="pill">社内専用</span>' +
+      "<label class=\"search\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"ページ・マニュアル・お知らせを探す（準備中）\" aria-label=\"サイト内を探す\"></label>" +
+      '<div class="r"><span class="user"><span class="av" id="userAv">・</span><span class="nm" id="userName">ログイン中</span></span>' +
+      '<a class="logout" href="/logout" title="ログアウト">' + svg("<path d=\"M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4\"/><path d=\"M16 17l5-5-5-5M21 12H9\"/>", 2) + '<span>ログアウト</span></a></div>' +
+    '</header>' + (barOnly ? '' :
+    '<div class="scrim"></div>' +
+    '<aside class="side">' +
+      '<div class="close"><span>メニュー</span><button type="button" aria-label="メニューを閉じる">' + svg("<path d=\"M6 6l12 12M18 6L6 18\"/>", 2) + '</button></div>' +
+      '<nav>' + nav + '</nav>' +
+      '<div class="help">' + help + '</div>' +
+      '<div class="sfoot">社内の方だけが見られるページです</div>' +
+    '</aside>');
+  document.body.insertAdjacentHTML('afterbegin', html);
+  // 管理トップ以外は、ページの一番下にも戻るボタンを出す（社内サイトに移したページの決まり・1003）
+  if (page !== 'top') {
+    var addFoot = function () { document.body.insertAdjacentHTML('beforeend', '<div class="backfoot"><a href="/">' + svg('<path d="M15 18l-6-6 6-6"/>', 2.2) + '管理トップへ戻る</a></div>'); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addFoot); else addFoot();
+  }
+
+  // スマホ：ハンバーガーでメニューを開け閉めする（項目を押したとき・外側・Escキーでも閉じる）
+  var toggle = function (open) { document.body.classList.toggle('menu-open', open); };
+  if (!barOnly) {
+  document.querySelector('.menubtn').addEventListener('click', function () { toggle(true); });
+  document.querySelector('.scrim').addEventListener('click', function () { toggle(false); });
+  document.querySelector('.side .close button').addEventListener('click', function () { toggle(false); });
+  document.querySelectorAll('.side nav a, .side .helpbtn').forEach(function (a) { a.addEventListener('click', function () { toggle(false); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
+  }
+
+  // 今日の日付
+  var d = new Date();
+  document.getElementById('today').textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'.charAt(d.getDay()) + '）';
+
+  // ログイン中の人。社内サイトの /api/me（Cloudflareがページを通すときに付けるログインの印）から取る。
+  //   1003：Cloudflareの get-identity は、ブラウザによって取れないことがあり「ログイン中」のままになった（MICA指摘）。
+  //   /api/me で取れなかったときだけ get-identity も試す。手元で開いたときは「ログイン中」のまま
+  var getJ = function (u) { return fetch(u, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  // 確認リストの件数（左のメニューの印）
+  //   ★1004 MICA：中の件数（スタッフ名簿18件など）ではなく、確認リストの枠の数で出す。
+  //   枠＝手で書いた「確認事項」＋自動の確認のうち件数のあるまとまり（管理トップの確認リストと同じ数え方）
+  //   ★1004 確認済みにして1時間たったものは数えない（BLOOM_visibleChecks）
+  Promise.all([getJ('/api/site'), getJ('/api/checks'), getJ('/api/reports')]).then(function (a) {
+    var b = document.getElementById('checkBadge'), v = BLOOM_visibleChecks(a[0], a[1], a[2]);
+    var n = v.tasks.length + v.groups.filter(function (x) { return x.g.count > 0; }).length;
+    if (b && n) { b.textContent = n; b.style.display = ''; }
+    // ★1004 MICA：お知らせにも件数（いま出しているお知らせの数＝管理シート「お知らせ」で表示に✓があるもの）
+    var nb = document.getElementById('newsBadge'), nn = ((a[0] && a[0].news) || []).length;
+    if (nb && nn) { nb.textContent = nn; nb.style.display = ''; }
+  });
+  Promise.all([getJ('/api/me'), getJ('/api/site')])
+    .then(function (a) {
+      ((a[1] && a[1].members) || []).forEach(function (m) { if (m.email && m.name) NAMES[m.email.toLowerCase()] = m.name; });
+      return (a[0] && a[0].email) ? a[0] : getJ('/cdn-cgi/access/get-identity');
+    })
+    .then(function (id) {
+      if (!id || !id.email) return;
+      if (id.email.toLowerCase() === 'micamail0327@gmail.com') [].forEach.call(document.querySelectorAll('[data-admin]'), function (a) { a.style.display = ''; });
+      // ★1109 共有資料を見られる人（管理者＋src/worker.js の SHARED_VIEWERS）にだけ、共有資料のメニューを出す
+      if (id.shared) [].forEach.call(document.querySelectorAll('[data-shared]'), function (a) { a.style.display = ''; });
+      // ★1004 管理者には「報告の一覧」の未確認の件数
+      if (id.email.toLowerCase() === 'micamail0327@gmail.com') getJ('/api/reports').then(function (r) {
+        var n = ((r && r.rows) || []).filter(function (x) { return !x.done; }).length, b = document.getElementById('reportBadge');
+        if (b && n) { b.textContent = n; b.style.display = ''; }
+      });
+      // ★1007 管理者にはTODOリストの残りの件数
+      if (id.email.toLowerCase() === 'micamail0327@gmail.com') getJ('/api/todos').then(function (r) {
+        var n = ((r && r.items) || []).filter(function (x) { return !x.done; }).length, b = document.getElementById('todoBadge');
+        if (b && n) { b.textContent = n; b.style.display = ''; }
+      });
+      var name = NAMES[id.email.toLowerCase()] || id.name || id.email;
+      document.getElementById('userName').textContent = name;
+      document.getElementById('userAv').textContent = name.charAt(0).toUpperCase();
+      document.querySelector('.bar .user').title = id.email;
+    })
+    .catch(function () {});
+})();
+
+</script>
+<div class="wrap">
+<header class="pagehead"><div class="in"><svg class="pic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><div class="tt"><p class="en">REALTIME REPORT</p><h1>リアルタイム集計</h1></div><div class="r"><span id="asOf"></span></div></div></header>
+  <div class="layout">
+    <main class="main">
+<div id="pg">
+<nav class="pgtabs" aria-label="表示の切り替え"><a href="2026-12-10_co-houkoku.html" data-to="2026-12-10_co-houkoku.html">報告（契約・入金）</a><a href="2026-12-10_co-kaiyaku.html" data-to="2026-12-10_co-kaiyaku.html" class="on">クーリングオフ・解約</a></nav>
+<script>document.querySelectorAll(".pgtabs a").forEach(function(a){a.addEventListener("click",function(){a.href=a.dataset.to+location.hash;});});</script>
+
+  <div class="datanote">見本です。数字は 12月1〜7日の日報（クーリングオフ・解約・未入金COの行）と、リアルタイム集計の入金です。日報の数字は、毎晩23時・朝8時の日報の集計のたびに入れ替わります（今日の分は入りません）。</div>
+
+  <div class="fbar" role="toolbar" aria-label="表示の切り替え">
+    <div class="grp"><span class="lbl">日付</span><button class="ib" id="prevD" aria-label="前の日">‹</button><input type="date" id="date" min="2026-12-01" max="2026-12-07" aria-label="日付"><button class="ib" id="nextD" aria-label="次の日">›</button></div>
+    <div class="grp"><span class="lbl">期間</span><div class="seg" id="segP"><button data-v="day">この日</button><button data-v="month" class="on">月の初めから</button></div></div>
+    <div class="grp"><span class="lbl">範囲</span><select id="selK" aria-label="管轄"></select><select id="selS" aria-label="店"></select></div>
+    <div class="grp"><span class="lbl">担当</span><select id="selT" aria-label="担当"></select></div>
+  </div>
+
+  <div class="scopeline" id="scopeLine"></div>
+
+  <h2>合計<span class="s">クーリングオフ・解約の金額はマイナス（入金から引く額）</span></h2>
+  <div class="sumbox"><div class="cells" id="kpis"></div><div class="strip" id="strip"></div></div>
+
+  <h2 id="subTitle"></h2>
+  <div class="scroll"><table class="sum1" id="tSub"></table></div>
+  <div class="note">リアルタイムの入金は、カウンセリング報告の入金です（クーリングオフ・解約を引いていません）。「入金 − クーリングオフ・解約」は、リアルタイムの入金からクーリングオフ・解約の計を引いた額。未入金COは入金が無いので引きません。BLOOM・日報の入金売上と同じ考え方です。</div>
+
+  <h2>日ごと</h2>
+  <div class="scroll" id="dayBox"><table class="sum1" id="tDay"></table></div>
+
+  <h2>担当で探す<span class="s">名前の一部を入れると出ます。行を押すとその人のお客様だけを見られます</span></h2>
+  <div class="ltools"><input type="search" id="tanQ" class="tq" placeholder="例：堤、形山" aria-label="担当の名前で探す"><span class="mu" id="tanHint"></span></div>
+  <div class="scroll" id="tanBox"><table class="sum1" id="tTan"></table></div>
+  <div class="note">担当は、日報のクーリングオフ・解約の行に入っている名前です（契約した担当者とは限りません）。「名簿に無い」は、マスタの社員リスト・オンラインスタッフに無い名前です。1文字だけ違う名前は名簿の名前にまとめています。</div>
+
+  <h2>お客様ごと<span class="need">日報の集計の直しが要る部分</span></h2>
+  <div class="ltools" id="chips"></div>
+  <div class="scroll tall"><table id="tList"></table></div>
+  <div class="note">日報の1日シートの行です（日付は日報の行の日）。担当は契約した担当者ではなく、日報の行に入っている名前です。</div>
+</div>
+    </main>
+  </div>
+</div>
+<script>
+var KAN_OF={"盛岡":"須藤MG","岡山高屋":"藤原MG","新潟青山":"長谷川MG","熊本中央":"本岡LD","前橋":"片桐MG","松本あずみ野":"長谷川MG","広島":"藤原MG","鹿児島":"本岡LD","ラパーク金沢":"長谷川MG","倉敷":"藤原MG","会津若松":"藤倉MG","つくば":"片桐MG","太田":"片桐MG","山形北":"藤倉MG","秋田":"須藤MG","栃木藤岡":"須藤MG","宇都宮東":"須藤MG","水戸":"無し","いわき小名浜":"須藤MG","日立":"須藤MG","八王子":"片桐MG","郡山大槻":"藤倉MG","一関":"高橋LD","福島":"藤倉MG","北上":"高橋LD","仙台八木山":"高橋LD"};
+var RT_NYU={"会津若松":{"1":174206,"2":173360,"3":793012,"4":440000,"5":384952,"6":216370,"7":178309},"八王子":{"1":308469,"2":0,"3":0,"4":469200,"5":539000,"6":0,"7":0},"岡山高屋":{"1":26400,"2":13200,"3":0,"4":240040,"6":0,"7":519040},"広島":{"1":118960,"2":145380,"3":387040,"4":700120,"5":0,"6":780080,"7":1257480},"倉敷":{"1":9240,"2":0,"3":9740,"4":0,"5":0,"6":697456,"7":135570},"つくば":{"1":381933,"2":1200026,"3":209840,"4":140540,"5":488630,"6":1081816,"7":573620},"前橋":{"1":14520,"2":0,"3":5000,"4":0,"5":400901,"6":572781,"7":0},"日立":{"1":324480,"2":101574,"4":0,"5":0,"6":0,"7":110000},"秋田":{"1":148580,"3":444240,"4":840880,"5":33931,"6":858451,"7":240040},"ラパーク金沢":{"1":314840,"2":345280,"4":0,"5":0,"6":0},"北上":{"1":136400,"2":0,"5":26400,"6":0,"7":177720},"栃木藤岡":{"1":0,"2":177620,"3":93158,"4":0,"5":29000,"6":434240,"7":0},"郡山大槻":{"1":0,"6":213240},"盛岡":{"1":222118,"4":0,"5":583833,"6":684280,"7":204080},"新潟青山":{"1":515920,"2":642830,"3":0,"4":444240,"5":460480,"6":200940,"7":100320},"太田":{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":45000},"福島":{"1":35130,"2":639710,"3":441586,"4":147783,"5":330000,"6":441060,"7":101574},"鹿児島":{"1":0,"3":0,"4":0,"5":845280,"6":355240,"7":105240},"山形北":{"1":209000,"3":0,"5":664120,"6":575261,"7":81000},"松本あずみ野":{"1":51321,"3":0,"5":622792,"6":178200,"7":310000},"熊本中央":{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0},"宇都宮東":{"2":715380,"3":51321,"4":101574,"5":264000,"6":104500,"7":697340},"一関":{"2":300000,"3":0,"5":0,"6":485661,"7":242240},"いわき小名浜":{"2":230040,"3":2200,"4":9240,"5":284500,"6":2000,"7":381471},"仙台八木山":{"3":27720,"4":27720,"5":27720},"":{"4":0,"5":0}};
+var CO_ROWS=[{"d":2,"st":"つくば","kan":"片桐MG","tan":"堤 小百合","ol":1,"mb":"B1847TKB","nm":"神谷樺乃","k":"解約","c":"62-30","md":"","ca":0,"a":-501729},{"d":2,"st":"つくば","kan":"片桐MG","tan":"形山 知見","ol":1,"mb":"B1905TKB","nm":"島元瑞季","k":"解約","c":"62-12","md":"","ca":0,"a":-240040},{"d":2,"st":"つくば","kan":"片桐MG","tan":"片桐 未来","ol":1,"mb":"B2000TKB","nm":"おくむらなつき","k":"クーリングオフ","c":"62-24","md":"アフィリエイト","ca":0,"a":-444240},{"d":5,"st":"つくば","kan":"片桐MG","tan":"片桐 未來","ol":0,"mb":"B1987TKB","nm":"上妻政美","k":"解約","c":"34-12","md":"","ca":0,"a":-194840},{"d":7,"st":"つくば","kan":"片桐MG","tan":"橋本 美喜子","ol":1,"mb":"B2002TKB","nm":"さいとうここな","k":"クーリングオフ","c":"62-12","md":"アフィリエイト","ca":0,"a":-240040},{"d":7,"st":"つくば","kan":"片桐MG","tan":"吹越 美沙貴","ol":1,"mb":"B2003TKB","nm":"すずきゆきえ","k":"クーリングオフ","c":"62-6","md":"アフィリエイト","ca":0,"a":-140540},{"d":3,"st":"会津若松","kan":"藤倉MG","tan":"芳賀 咲","ol":0,"mb":"B919AW","nm":"おぐらかおり","k":"クーリングオフ","c":"オプション6回","md":"アフィリエイト","ca":0,"a":-81000},{"d":7,"st":"会津若松","kan":"藤倉MG","tan":"芳賀 咲","ol":0,"mb":"AM02562","nm":"成田明代","k":"クーリングオフ","c":"セルメソ50本","md":"","ca":0,"a":-10000},{"d":7,"st":"会津若松","kan":"藤倉MG","tan":"芳賀 咲","ol":0,"mb":"AM02562","nm":"成田明代","k":"未入金CO","c":"セルメソ50本","md":"","ca":320000,"a":0},{"d":7,"st":"会津若松","kan":"藤倉MG","tan":"阿部 桜々","ol":0,"mb":"B912AW","nm":"長谷川未歩","k":"クーリングオフ","c":"ダーマ(幹細胞)24回","md":"","ca":0,"a":-5000},{"d":7,"st":"会津若松","kan":"藤倉MG","tan":"阿部 桜々","ol":0,"mb":"B912AW","nm":"長谷川未歩","k":"未入金CO","c":"ダーマ(幹細胞)24回","md":"","ca":259000,"a":0},{"d":4,"st":"太田","kan":"片桐MG","tan":"廻谷 聡花","ol":0,"mb":"B363OT","nm":"松井恵利","k":"解約","c":"62-6","md":"","ca":0,"a":-117115},{"d":7,"st":"太田","kan":"片桐MG","tan":"中嶋 千紗祈","ol":0,"mb":"B222OT","nm":"野村紗梨","k":"未入金CO","c":"34-6","md":"","ca":128960,"a":0},{"d":6,"st":"山形北","kan":"藤倉MG","tan":"吉田 遙南","ol":0,"mb":"B184YG","nm":"菅野ゆな","k":"解約","c":"ホワイトニング12回","md":"","ca":0,"a":-75000},{"d":6,"st":"山形北","kan":"藤倉MG","tan":"吉田 遙南","ol":0,"mb":"B184YG","nm":"菅野ゆな","k":"解約","c":"ホワイトニング12回","md":"","ca":0,"a":-112519},{"d":6,"st":"山形北","kan":"藤倉MG","tan":"吉田 遙南","ol":0,"mb":"B184YG","nm":"菅野ゆな","k":"解約","c":"ホワイトニング6回","md":"","ca":0,"a":-79800},{"d":6,"st":"山形北","kan":"藤倉MG","tan":"吉田 遙南","ol":0,"mb":"B165YG","nm":"石川知奈","k":"解約","c":"ホワイトニング12回","md":"","ca":0,"a":-125000},{"d":6,"st":"山形北","kan":"藤倉MG","tan":"吉田 遙南","ol":0,"mb":"B165YG","nm":"石川知奈","k":"解約","c":"ホワイトニング12回","md":"","ca":0,"a":-97812},{"d":3,"st":"栃木藤岡","kan":"須藤MG","tan":"形山 知見","ol":1,"mb":"","nm":"はしもとかれん","k":"クーリングオフ","c":"","md":"アフィリエイト","ca":0,"a":-5000},{"d":2,"st":"宇都宮東","kan":"須藤MG","tan":"本並 綾菜","ol":0,"mb":"B173UT","nm":"小野崎美沙希","k":"解約","c":"62-12","md":"","ca":0,"a":-240040},{"d":2,"st":"八王子","kan":"片桐MG","tan":"吹越 美沙貴","ol":1,"mb":"B165HJ","nm":"大場美慧","k":"解約","c":"34-12","md":"","ca":0,"a":-97416},{"d":3,"st":"八王子","kan":"片桐MG","tan":"河野 侑布子","ol":1,"mb":"B322HJ","nm":"いとうみなみ","k":"未入金CO","c":"62-18","md":"アフィリエイト","ca":355240,"a":0},{"d":6,"st":"八王子","kan":"片桐MG","tan":"堤 小百合","ol":1,"mb":"B328HJ","nm":"なかむらあかね","k":"クーリングオフ","c":"62-18","md":"アフィリエイト","ca":0,"a":-355240},{"d":6,"st":"八王子","kan":"片桐MG","tan":"石上 亜矢","ol":0,"mb":"B327HJ","nm":"たかぎみなえ","k":"クーリングオフ","c":"34-6","md":"HPB","ca":0,"a":-118960},{"d":2,"st":"郡山大槻","kan":"藤倉MG","tan":"形山 知見","ol":1,"mb":"B144KOR","nm":"影山綾音","k":"解約","c":"62-30","md":"","ca":0,"a":-449826},{"d":2,"st":"郡山大槻","kan":"藤倉MG","tan":"形山 知見","ol":1,"mb":"B185KOR","nm":"岩野由香","k":"解約","c":"34-6","md":"","ca":0,"a":-99130},{"d":6,"st":"一関","kan":"高橋LD","tan":"田頭 愛未花","ol":0,"mb":"B725IC","nm":"岩渕生子","k":"解約","c":"34-6","md":"","ca":0,"a":-122512},{"d":7,"st":"一関","kan":"高橋LD","tan":"堤 小百合","ol":1,"mb":"B873IC","nm":"すがわられいか","k":"クーリングオフ","c":"62-24","md":"アフィリエイト","ca":0,"a":-444240},{"d":2,"st":"北上","kan":"高橋LD","tan":"奈良","ol":0,"mb":"B280KT","nm":"伊藤心羽","k":"解約","c":"62-12","md":"","ca":0,"a":-240200},{"d":2,"st":"北上","kan":"高橋LD","tan":"奈良","ol":0,"mb":"B280KT","nm":"伊藤心羽","k":"解約","c":"62-12","md":"","ca":0,"a":-180027},{"d":2,"st":"北上","kan":"高橋LD","tan":"奈良","ol":0,"mb":"B294KT","nm":"瀬川美波","k":"解約","c":"ダーマ(幹細胞)6回","md":"","ca":0,"a":-89332},{"d":2,"st":"北上","kan":"高橋LD","tan":"奈良","ol":0,"mb":"B294KT","nm":"瀬川美波","k":"解約","c":"ダーマ(幹細胞)12回","md":"","ca":0,"a":-260000},{"d":6,"st":"北上","kan":"高橋LD","tan":"奈良","ol":0,"mb":"B361KT","nm":"小原由香理","k":"未入金CO","c":"物販契約","md":"","ca":95330,"a":0},{"d":2,"st":"岡山高屋","kan":"藤原MG","tan":"片桐 未来","ol":0,"mb":"B103OK","nm":"小野花穂","k":"解約","c":"34-18","md":"","ca":0,"a":-180756},{"d":2,"st":"熊本中央","kan":"本岡LD","tan":"吹越 美沙貴","ol":1,"mb":"B259KM","nm":"三原ちさと","k":"解約","c":"62-6","md":"","ca":0,"a":-117115},{"d":6,"st":"熊本中央","kan":"本岡LD","tan":"堤 小百合","ol":1,"mb":"B264KM","nm":"ながたこゆき","k":"クーリングオフ","c":"月額制4ヶ月","md":"アフィリエイト","ca":0,"a":-13200},{"d":5,"st":"新潟青山","kan":"長谷川MG","tan":"石坂 那菜","ol":0,"mb":"B329NIG","nm":"星野柚香梨","k":"解約","c":"62-12","md":"","ca":0,"a":-200030},{"d":6,"st":"新潟青山","kan":"長谷川MG","tan":"石坂 那菜","ol":0,"mb":"B228NIG","nm":"たかやしきみさき","k":"解約","c":"62-18","md":"","ca":0,"a":-236820},{"d":3,"st":"前橋","kan":"片桐MG","tan":"堤 小百合","ol":1,"mb":"B283MEB","nm":"もてぎなつみ","k":"クーリングオフ","c":"34-12","md":"アフィリエイト","ca":0,"a":-4840},{"d":3,"st":"前橋","kan":"片桐MG","tan":"堤 小百合","ol":1,"mb":"B283MEB","nm":"もてぎなつみ","k":"未入金CO","c":"34-12","md":"アフィリエイト","ca":190000,"a":0},{"d":3,"st":"前橋","kan":"片桐MG","tan":"河野 侑布子","ol":1,"mb":"B284MEB","nm":"いだあやか","k":"未入金CO","c":"62-18","md":"アフィリエイト","ca":355240,"a":0},{"d":2,"st":"松本あずみ野","kan":"長谷川MG","tan":"石上 亜矢","ol":0,"mb":"B106NAG","nm":"百瀬正子","k":"解約","c":"62-30","md":"","ca":0,"a":-467127},{"d":2,"st":"ラパーク金沢","kan":"長谷川MG","tan":"細川 小百合","ol":1,"mb":"B176KNZ","nm":"塚本真理恵","k":"解約","c":"34-24","md":"","ca":0,"a":-316492},{"d":3,"st":"倉敷","kan":"藤原MG","tan":"藤原 友里菜","ol":0,"mb":"B102KRS","nm":"熊代明美","k":"未入金CO","c":"62-6","md":"","ca":115200,"a":0},{"d":3,"st":"倉敷","kan":"藤原MG","tan":"小山 雅子","ol":0,"mb":"B150KRS","nm":"おおむらのな","k":"未入金CO","c":"34-18","md":"アフィリエイト","ca":271140,"a":0},{"d":3,"st":"倉敷","kan":"藤原MG","tan":"河野 侑布子","ol":1,"mb":"B178KRS","nm":"ふじもりあき","k":"クーリングオフ","c":"62-6","md":"アフィリエイト","ca":0,"a":-140540},{"d":3,"st":"広島","kan":"藤原MG","tan":"小山 雅子","ol":0,"mb":"B101HRS","nm":"こごう　ゆみ","k":"未入金CO","c":"34-12","md":"アフィリエイト","ca":160000,"a":0},{"d":3,"st":"広島","kan":"藤原MG","tan":"形山 知見","ol":1,"mb":"","nm":"なかむらまりこ","k":"クーリングオフ","c":"","md":"アフィリエイト","ca":0,"a":-5000},{"d":6,"st":"広島","kan":"藤原MG","tan":"形山 知見","ol":1,"mb":"B102HRS","nm":"みずたにさおり","k":"クーリングオフ","c":"34-6","md":"アフィリエイト","ca":0,"a":-118960},{"d":6,"st":"広島","kan":"藤原MG","tan":"山本 晴香","ol":1,"mb":"B108HRS","nm":"かつらほのか","k":"未入金CO","c":"62-18","md":"アフィリエイト","ca":335240,"a":0},{"d":6,"st":"広島","kan":"藤原MG","tan":"槌谷 実紗","ol":1,"mb":"B114HRS","nm":"ふじたれいな","k":"未入金CO","c":"62-12","md":"アフィリエイト","ca":240040,"a":0},{"d":7,"st":"広島","kan":"藤原MG","tan":"形山 知見","ol":1,"mb":"B117HRS","nm":"おおまつあいり","k":"クーリングオフ","c":"62-12","md":"アフィリエイト","ca":0,"a":-240040}];
+var ROSTER=["吹越美沙貴","河野侑布子","形山知見","川村志穂","槌谷実紗","細川小百合","堤小百合","橋本美喜子","山本晴香","長谷川怜奈","片桐未来","浅子虹","佐藤美羽","藤倉育美","熊谷善江","高橋琴寧","田頭愛未花","本多晴愛","後藤美奈","丹野優香","沼澤里美","平野華菜","斎藤碧","梶川奈可","石井愛里紗","油座麻衣","菊池愛莉","黒澤悠菜","石上亜矢","与那嶺蘭しく","田波弓枝","舟守麻衣","二瓶かのん","廻谷聡花","中嶋千紗祈","谷田部純代","進藤歩","阿部千愛莉","本並綾菜","吉田遙南","今野凛香","佐藤瑠来","小松由佳","山本陽菜","本岡大実","市川絵理","佐藤花恋","影山綾音","丸谷汐音","竹山初蘭","石坂那菜","阿部桜々","荒井凛","川崎ライム","森夏凜","町田紗季","板橋紅音","山田莉緒","芳賀咲","東萌花","佐々木凛","渡辺静香","岩佐亜美","那須希愛","三菅結花","小野寺心優","後藤あゆみ","福田姫央","佐藤茉紘","野内愛佳","神田凛","江草由紀美","佐野未緒子","吉岡百合菜","畑中アヴィスズリエル","藤岡美優","須藤海月","藤原友里菜"];
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var yen = function (v) { return v ? (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('ja-JP') : '0'; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var KINDS = ['クーリングオフ', '解約', '未入金CO'];
+  var KANS = []; Object.keys(KAN_OF).forEach(function (s) { if (KANS.indexOf(KAN_OF[s]) < 0 && KAN_OF[s] !== '無し') KANS.push(KAN_OF[s]); });
+  var st = { day: 7, period: 'month', kan: '', store: '', kind: '', tan: '' };
+  // 担当：日報の行の名前を名簿（マスタの社員リスト・オンラインスタッフ）に当てる。1文字だけ違う名前は名簿の名前にまとめる
+  var nz = function (x) { return String(x || '').replace(/\s+/g, ''); };
+  var tanKey = function (t) { var k = nz(t); if (ROSTER.indexOf(k) >= 0) return k;
+    for (var i = 0; i < ROSTER.length; i++) { var r = ROSTER[i]; if (r.length === k.length && k.length >= 3) { var df = 0; for (var j = 0; j < k.length; j++) if (r[j] !== k[j]) df++; if (df === 1) return r; } }
+    return k; };
+  CO_ROWS.forEach(function (r) { r.tk = tanKey(r.tan); r.nr = ROSTER.indexOf(r.tk) < 0; });
+  var tanLabel = function (k) { var r = CO_ROWS.filter(function (x) { return x.tk === k; })[0]; return r ? (ROSTER.indexOf(k) >= 0 ? (function () { var x = CO_ROWS.filter(function (y) { return y.tk === k && nz(y.tan) === k; })[0]; return x ? x.tan : k; })() : r.tan) : k; };
+
+  $('selK').innerHTML = '<option value="">全体（全管轄）</option>' + KANS.map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('');
+  function fillStores() {
+    var ss = Object.keys(KAN_OF).filter(function (s) { return KAN_OF[s] !== '無し' && (!st.kan || KAN_OF[s] === st.kan); });
+    $('selS').innerHTML = '<option value="">' + (st.kan ? st.kan + 'の全店' : '全店') + '</option>' + ss.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('selS').value = st.store;
+  }
+  function fillTan() {
+    var ks = {}; CO_ROWS.forEach(function (r) { if (inScope(r.st) && inDays(r.d)) ks[r.tk] = 1; });
+    if (st.tan && !ks[st.tan]) st.tan = '';
+    var list = Object.keys(ks).sort(function (a, b) { return a.localeCompare(b, 'ja'); });
+    $('selT').innerHTML = '<option value="">担当：すべて</option>' + list.map(function (k) { return '<option value="' + esc(k) + '">' + esc(tanLabel(k)) + '</option>'; }).join('');
+    $('selT').value = st.tan;
+  }
+  var inScope = function (s) { return st.store ? s === st.store : (!st.kan || KAN_OF[s] === st.kan); };
+  var inDays = function (d) { return st.period === 'day' ? d === st.day : d <= st.day; };
+  function rowsIn() { return CO_ROWS.filter(function (r) { return inScope(r.st) && inDays(r.d) && (!st.tan || r.tk === st.tan); }); }
+  function rtOf(stores) { var t = 0; stores.forEach(function (s) { var o = RT_NYU[s] || {}; Object.keys(o).forEach(function (d) { if (inDays(+d)) t += o[d]; }); }); return t; }
+  function agg(rows) {
+    var o = { n: {}, a: {}, minus: 0 }; KINDS.forEach(function (k) { o.n[k] = 0; o.a[k] = 0; });
+    rows.forEach(function (r) { o.n[r.k]++; o.a[r.k] += r.k === '未入金CO' ? r.ca : r.a; if (r.k !== '未入金CO') o.minus += r.a; });
+    return o;
+  }
+
+  // 担当で探す：名前を入れたとき（または担当を選んだとき）だけ表を出す
+  var lastTan = null;
+  function drawTan() {
+    var trs = lastTan.trs, tp = lastTan.tp, q = nz($('tanQ').value);
+    var nrs = trs.filter(function (t) { return t.nr; }).map(function (t) { return tanLabel(t.k); });
+    var hit = st.tan ? trs.filter(function (t) { return t.k === st.tan; }) : (q ? trs.filter(function (t) { return t.k.indexOf(q) >= 0 || nz(tanLabel(t.k)).indexOf(q) >= 0; }) : []);
+    $('tanHint').textContent = st.tan ? '' : (q ? hit.length + '人' : 'この範囲の担当は ' + trs.length + '人' + (nrs.length ? '（名簿に無い名前：' + nrs.join('・') + '）' : ''));
+    $('tanBox').style.display = (st.tan || q) ? '' : 'none';
+    $('tTan').innerHTML = '<thead><tr><th rowspan="2">担当</th><th rowspan="2">店</th><th colspan="2">クーリングオフ</th><th colspan="2">解約</th><th rowspan="2">クーリングオフ・<br>解約の計</th><th colspan="2">未入金CO（参考）</th></tr>' +
+      '<tr class="g2"><th>件</th><th>金額</th><th>件</th><th>金額</th><th>件</th><th>契約金額</th></tr></thead><tbody>' +
+      (hit.length ? hit.map(function (t) {
+        return '<tr class="go" data-t="' + esc(t.k) + '"><td>' + esc(tanLabel(t.k)) + (t.ol ? '<span class="tg-ol">オンライン</span>' : '') + (t.nr ? '<span class="tg-nr">名簿に無い</span>' : '') + '</td><td class="ss">' + esc(t.ss.join('・')) + '</td>' +
+          tp(t.G, 'クーリングオフ') + tp(t.G, '解約') + '<td class="n">' + yen(t.G.minus) + '</td>' + tp(t.G, '未入金CO') + '</tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">この範囲・期間に当てはまる担当はいません</td></tr>') + '</tbody>';
+    [].forEach.call($('tTan').querySelectorAll('tr.go'), function (tr) { tr.onclick = function () { st.tan = st.tan === tr.dataset.t ? '' : tr.dataset.t; if (!st.tan) $('tanQ').value = ''; else $('tanQ').value = tanLabel(st.tan); render(); }; });
+  }
+
+  function render() {
+    $('date').value = '2026-12-0' + st.day;
+    [].forEach.call($('segP').children, function (b) { b.classList.toggle('on', b.dataset.v === st.period); });
+    var label = st.period === 'day' ? '12月' + st.day + '日' : '12月1日〜' + st.day + '日';
+    fillTan();
+    var scope = (st.store || st.kan || '全体（全管轄）') + (st.tan ? '　担当 ' + tanLabel(st.tan) : '');
+    $('scopeLine').innerHTML = '<b>' + esc(scope) + '</b> ・ ' + label;
+    $('asOf').textContent = '日報の前回の集計の時点（見本）';
+    var rows = rowsIn(), A = agg(rows);
+    var stores = Object.keys(KAN_OF).filter(inScope), rt = st.tan ? null : rtOf(stores);
+    var man = function (v) { return v === null ? '—' : (v / 10000).toFixed(1) + '<small>万</small>'; }, yn = function (v) { return v === null ? '担当で絞ったときは出しません' : yen(v) + '円'; };
+    var cell = function (lb, v, sm, a) { return '<div class="cell' + (a ? ' a' : '') + '"><div class="lb">' + lb + '</div><div class="vl">' + v + '</div><div class="sm">' + (sm || '&nbsp;') + '</div></div>'; };
+    $('kpis').innerHTML =
+      cell('クーリングオフ', A.n['クーリングオフ'] + '<small>件</small>', yen(A.a['クーリングオフ']) + '円') +
+      cell('解約', A.n['解約'] + '<small>件</small>', yen(A.a['解約']) + '円') +
+      cell('クーリングオフ・解約の計', (A.n['クーリングオフ'] + A.n['解約']) + '<small>件</small>', yen(A.minus) + '円', true) +
+      cell('リアルタイムの入金', man(rt), yn(rt)) +
+      cell('入金 − クーリングオフ・解約', man(rt === null ? null : rt + A.minus), yn(rt === null ? null : rt + A.minus), true);
+    $('strip').innerHTML = '<span>未入金CO<b>' + A.n['未入金CO'] + '件</b>（契約金額 ' + yen(A.a['未入金CO']) + '円・入金が無いので引く額には入りません）</span>';
+
+    // 管轄ごと（管轄を選んだら店ごと）
+    var groups, byStore = !!(st.kan || st.store);
+    if (byStore) groups = stores.map(function (s) { return { name: s, stores: [s] }; });
+    else groups = KANS.map(function (k) { return { name: k, stores: Object.keys(KAN_OF).filter(function (s) { return KAN_OF[s] === k; }) }; });
+    $('subTitle').innerHTML = (byStore ? '店ごと' : '管轄ごと') + '<span class="s">' + (byStore ? '' : '行を押すとその中を見られます') + '</span>';
+    var head = '<thead><tr><th rowspan="2">' + (byStore ? '店' : '管轄') + '</th><th colspan="2">クーリングオフ</th><th colspan="2">解約</th><th rowspan="2">クーリングオフ・<br>解約の計</th><th rowspan="2">リアルタイムの<br>入金</th><th rowspan="2">入金 − クーリング<br>オフ・解約</th><th colspan="2">未入金CO（参考）</th></tr>' +
+      '<tr class="g2"><th>件</th><th>金額</th><th>件</th><th>金額</th><th>件</th><th>契約金額</th></tr></thead>';
+    var line = function (name, G, rtv, cls) {
+      return '<tr class="' + (cls || '') + '"' + (cls === 'go' ? ' data-k="' + esc(name) + '"' : '') + '><td>' + esc(name) + '</td>' +
+        ['クーリングオフ', '解約'].map(pair).join('') +
+        '<td class="n">' + yen(G.minus) + '</td><td class="n">' + (rtv === null ? '<span class="mu">—</span>' : yen(rtv)) + '</td><td class="n">' + (rtv === null ? '<span class="mu">—</span>' : yen(rtv + G.minus)) + '</td>' + pair('未入金CO') + '</tr>';
+      function pair(k) { return '<td class="n">' + (G.n[k] || '<span class="mu">0</span>') + '</td><td class="n">' + (G.a[k] ? yen(G.a[k]) : '<span class="mu">0</span>') + '</td>'; }
+    };
+    var body = line('合計', A, rt, 'total') + groups.map(function (g) {
+      var G = agg(rows.filter(function (r) { return g.stores.indexOf(r.st) >= 0; }));
+      return line(g.name, G, st.tan ? null : rtOf(g.stores), byStore ? '' : 'go');
+    }).join('');
+    $('tSub').innerHTML = head + '<tbody>' + body + '</tbody>';
+    [].forEach.call($('tSub').querySelectorAll('tr.go'), function (tr) { tr.onclick = function () { st.kan = tr.dataset.k; st.store = ''; $('selK').value = st.kan; fillStores(); render(); }; });
+
+    // 担当ごと
+    var tk = {}; rows.forEach(function (r) { (tk[r.tk] = tk[r.tk] || []).push(r); });
+    var trs = Object.keys(tk).map(function (k) { var R = tk[k], G = agg(R), ss = [];
+      R.forEach(function (r) { if (ss.indexOf(r.st) < 0) ss.push(r.st); });
+      return { k: k, G: G, ol: R.some(function (r) { return r.ol; }), nr: R[0].nr, ss: ss }; })
+      .sort(function (a, b) { return a.G.minus - b.G.minus || b.G.n['未入金CO'] - a.G.n['未入金CO']; });
+    var tp = function (G, k) { return '<td class="n">' + (G.n[k] || '<span class="mu">0</span>') + '</td><td class="n">' + (G.a[k] ? yen(G.a[k]) : '<span class="mu">0</span>') + '</td>'; };
+    lastTan = { trs: trs, tp: tp };
+    drawTan();
+
+    // 日ごと
+    var days = []; for (var d = (st.period === 'day' ? st.day : 1); d <= st.day; d++) days.push(d);
+    var dh = '<thead><tr><th></th>' + days.map(function (d) { return '<th>' + '12/' + d + '</th>'; }).join('') + '<th class="tot">計</th></tr></thead>';
+    var drow = function (lb, f) { var t = 0; return '<tr><td>' + lb + '</td>' + days.map(function (d) { var v = f(rows.filter(function (r) { return r.d === d; })); t += v; return '<td class="n">' + (v ? yen(v) : '<span class="mu">0</span>') + '</td>'; }).join('') + '<td class="n tot">' + yen(t) + '</td></tr>'; };
+    $('tDay').innerHTML = dh + '<tbody>' +
+      drow('クーリングオフ', function (x) { return x.filter(function (r) { return r.k === 'クーリングオフ'; }).reduce(function (a, r) { return a + r.a; }, 0); }) +
+      drow('解約', function (x) { return x.filter(function (r) { return r.k === '解約'; }).reduce(function (a, r) { return a + r.a; }, 0); }) +
+      drow('件数', function (x) { return x.filter(function (r) { return r.k !== '未入金CO'; }).length; }) + '</tbody>';
+    $('dayBox').scrollLeft = $('dayBox').scrollWidth;   // 新しい日（右の端）が見えるように
+
+    // お客様ごと
+    var cnt = {}; rows.forEach(function (r) { cnt[r.k] = (cnt[r.k] || 0) + 1; });
+    $('chips').innerHTML = ['', 'クーリングオフ', '解約', '未入金CO'].map(function (k) { return '<button class="chip' + (st.kind === k ? ' on' : '') + '" data-k="' + k + '">' + (k || 'すべて') + '<span class="c">（' + (k ? (cnt[k] || 0) : rows.length) + '）</span></button>'; }).join('');
+    [].forEach.call($('chips').children, function (b) { b.onclick = function () { st.kind = b.dataset.k; render(); }; });
+    var L = rows.filter(function (r) { return !st.kind || r.k === st.kind; }).sort(function (a, b) { return b.d - a.d || a.st.localeCompare(b.st); });
+    $('tList').innerHTML = '<thead><tr><th>日</th><th>種類</th><th>店</th><th>担当</th><th>お客様</th><th>会員番号</th><th>コース</th><th>集客媒体</th><th>金額</th></tr></thead><tbody>' +
+      (L.length ? L.map(function (r) {
+        return '<tr><td>12/' + r.d + '</td><td><span class="tag k-' + r.k + '">' + r.k + '</span></td><td>' + esc(r.st) + '</td><td>' + esc(r.tan) + (r.ol ? '<span class="tg-ol">OL</span>' : '') + '</td><td>' + esc(r.nm) + '</td><td>' + esc(r.mb) + '</td><td>' + esc(r.c) + '</td><td>' + esc(r.md) + '</td><td class="n">' + (r.k === '未入金CO' ? '<span class="mu">契約 ' + yen(r.ca) + '</span>' : yen(r.a)) + '</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">当てはまる行がありません</td></tr>') + '</tbody>';
+  }
+
+  $('segP').onclick = function (e) { var b = e.target.closest('button'); if (b) { st.period = b.dataset.v; render(); } };
+  $('prevD').onclick = function () { if (st.day > 1) { st.day--; render(); } };
+  $('nextD').onclick = function () { if (st.day < 7) { st.day++; render(); } };
+  $('date').onchange = function () { var d = +this.value.slice(8, 10); if (d >= 1 && d <= 7) { st.day = d; render(); } };
+  $('selK').onchange = function () { st.kan = this.value; st.store = ''; fillStores(); render(); };
+  $('selS').onchange = function () { st.store = this.value; render(); };
+  $('selT').onchange = function () { st.tan = this.value; $('tanQ').value = st.tan ? tanLabel(st.tan) : ''; render(); };
+  $('tanQ').oninput = function () { if (st.tan) { st.tan = ''; render(); } else drawTan(); };
+  (function () { var h = new URLSearchParams(location.hash.slice(1)); var d = h.get('d');
+    if (d && /^2026-12-0[1-7]$/.test(d)) st.day = +d.slice(8, 10); st.period = h.get('p') === 'month' ? 'month' : (d ? 'day' : 'month');
+    if (h.get('k') && KANS.indexOf(h.get('k')) >= 0) { st.kan = h.get('k'); $('selK').value = st.kan; } if (h.get('s') && KAN_OF[h.get('s')]) st.store = h.get('s'); if (h.get('tn')) { st.tan = h.get('tn'); $('tanQ').value = tanLabel(st.tan); } })();
+  var _render = render; render = function () { _render(); var h = new URLSearchParams(); h.set('d', '2026-12-0' + st.day); if (st.period === 'month') h.set('p', 'month'); if (st.kan) h.set('k', st.kan); if (st.store) h.set('s', st.store); if (st.tan) h.set('tn', st.tan); history.replaceState(null, '', '#' + h.toString()); };
+  fillStores(); render();
+})();
+</script>
+</body>
+</html>
