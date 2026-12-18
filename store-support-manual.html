@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>店舗サポート利用マニュアル</title>
+<style>
+/* 社内サイトの共通の部品（assets/shell.css）をそのまま入れた */
+/* 社内サイト 共通の見た目（上の帯・左のメニュー・見出し・フッター）。全ページで読み込む */
+
+:root{
+  --wine:#6e2847; --wine-deep:#4f1c33; --wine-soft:#8a3a5c;
+  --ink:#2f2629; --sub:#6f6267; --faint:#9d9195;
+  --bg:#fefcfd; --card:#ffffff; --line:#e8dcdf; --line2:#f1e7ea;
+  --pink:#fcf3f6; --pink2:#f6e2e9; --pinkline:#efd3dc;
+  --gold:#9b7a37; --green:#4f7048; --greenbg:#edf4ea; --red:#b23a48;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+html,body{margin:0}
+body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink);
+  font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+svg{display:block;flex:none}
+.stripe{display:none;position:fixed;top:0;left:0;right:0;z-index:30;height:4px;background:linear-gradient(90deg,var(--wine-deep),var(--wine),var(--wine-soft),#c98a9f)}
+
+/* ── 上の帯 ── */
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:14px;height:56px;padding:0 22px;color:#fff;
+  background:linear-gradient(100deg,#5f2b3e 0%,#813d55 55%,#a35a6f 100%);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.bar .brand{font-weight:700;font-size:14.5px;color:#fff;letter-spacing:.04em;white-space:nowrap}
+.bar .brand:hover{opacity:.85}
+.bar .brand small{font-weight:500;color:rgba(255,255,255,.7);font-size:11px;letter-spacing:.22em;margin-right:10px}
+.bar .search{flex:0 1 340px;margin-left:auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+.bar .search svg{width:15px;height:15px;color:rgba(255,255,255,.8)}
+.bar .search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:13px;color:#fff}
+.bar .search input::placeholder{color:rgba(255,255,255,.7)}
+.bar .search:focus-within{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.5)}
+.bar .date{font-size:12px;color:rgba(255,255,255,.85);margin-left:8px;white-space:nowrap}
+.bar .r{margin-left:18px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:#fff}
+.bar .user{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bar .user .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);font-size:12px;font-weight:700}
+.bar .user .nm{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.bar .logout{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,.35);font-size:12px;color:#fff;white-space:nowrap}
+.bar .logout:hover{background:rgba(255,255,255,.14)}
+.bar .logout svg{width:14px;height:14px}
+.bar .pill{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:1px 10px;font-size:11.5px;white-space:nowrap}
+
+.side{position:fixed;top:56px;bottom:0;left:0;width:226px;display:flex;flex-direction:column;color:var(--ink);overflow-x:hidden;overflow-y:auto;z-index:20;
+  background:var(--pink);border-right:1px solid var(--pinkline)}
+.side::after{content:"";position:absolute;left:100px;bottom:-70px;width:240px;height:240px;border-radius:50%;border:1px solid var(--pinkline);pointer-events:none}
+/* 1007 MICA：メニューは途中で切らずに全部見せ、入りきらないときは左の帯ごとスクロールする（資料に気づかない人が出るため） */
+.side nav{flex:none;padding:8px 12px 16px;position:relative;z-index:1}
+.side .grp{font-size:10.5px;letter-spacing:.18em;color:var(--faint);padding:14px 10px 5px}
+.side nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;font-size:13px;transition:.12s}
+.side nav a:hover{background:#fff;color:var(--wine)}
+.side nav a.on{background:#fff;color:var(--wine);font-weight:700;box-shadow:0 0 0 1px var(--pinkline)}
+.side nav a svg{width:15px;height:15px;color:var(--wine-soft)}
+.side nav .n{margin-left:auto;background:#f3dde5;color:var(--wine-soft);border-radius:9px;font-size:10px;line-height:16px;padding:0 6px;font-weight:700}
+.menubtn{display:none;width:38px;height:38px;border:1px solid rgba(255,255,255,.4);border-radius:8px;background:rgba(255,255,255,.08);color:#fff;
+  align-items:center;justify-content:center;cursor:pointer;flex:none}
+.menubtn svg{width:20px;height:20px}
+.scrim{display:none}
+.side .close{display:none}
+.side .help{flex:none;padding:4px 14px 12px;position:relative;z-index:1}
+.helpbtn{display:flex;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;background:#fff;border:1px solid var(--pinkline);border-radius:6px;
+  font-size:12.5px;font-weight:700;color:var(--ink)}
+.helpbtn:hover{border-color:var(--wine-soft);color:var(--wine)}
+.helpbtn .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:#b9798f;color:#fff}
+/* 1004 MICA：件数の丸＝うすいピンク地＋濃い文字（D案）／使い方・よくある質問のアイコン＝くすみローズ #b9798f（C案） */
+.helpbtn .ic svg{width:12px;height:12px}
+.helpbtn .soon{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--line);padding:0 5px;line-height:15px}   /* 1004 チャット（準備中） */
+.side .sfoot{flex:none;margin-top:auto;padding:12px 22px 16px;font-size:11px;color:var(--faint);border-top:1px solid var(--pinkline);position:relative;z-index:1}
+.wrap{margin-left:226px;min-height:100vh;padding-top:56px}
+.layout{max-width:1180px;margin:0 auto;padding:20px 24px}
+
+.main{min-width:0}
+.title{display:flex;align-items:center;gap:10px;margin:2px 0 16px}
+.title svg{width:22px;height:22px;color:var(--wine)}
+.title h1{margin:0;font-size:21px;font-weight:500;letter-spacing:.04em}
+.title .upd{margin-left:auto;font-size:11.5px;color:var(--faint)}
+.foot{text-align:center;font-size:11px;color:var(--faint);padding:10px 0 30px}
+/* 題名の帯：どのページも同じ太さ・同じ色（ページごとの色の設定に左右されないよう、色は直に書く） */
+.pagehead{background:#fcf3f6;border-bottom:1px solid #efd3dc;padding:0 24px}
+.pagehead .in{max-width:1132px;margin:0 auto;height:84px;display:flex;align-items:center;gap:14px}
+.pagehead .pic{width:26px;height:26px;color:#6e2847;flex:none}
+.pagehead .tt{min-width:0;flex:none;max-width:60%}
+.pagehead .en{margin:0 0 2px;font-size:9.5px;letter-spacing:.24em;color:#8a3a5c;font-style:italic}
+.pagehead h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.05em;color:#6e2847;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagehead .r{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:11.5px;color:#9d9195;white-space:nowrap;min-width:0}
+/* 右側の文字が長くても題名を押しつぶさない（1003 ヨミ表で題名が消えた） */
+.pagehead .r>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbtn{font:inherit;font-size:12px;padding:4px 12px;border:1px solid #efd3dc;border-radius:6px;background:#fff;color:#6e2847;cursor:pointer}
+.pbtn:hover{border-color:#8a3a5c}
+.pbtn:disabled{opacity:.5;cursor:default}
+/* 戻るボタン：帯の中（管理トップ以外）と、ページの一番下 */
+.bar .back{display:flex;align-items:center;gap:4px;height:30px;padding:0 10px 0 6px;border-radius:7px;border:1px solid rgba(255,255,255,.35);font-size:12px;color:#fff;margin-left:6px;white-space:nowrap}
+.bar .back:hover{background:rgba(255,255,255,.14)}
+.bar .back svg{width:15px;height:15px}
+.backfoot{text-align:center;padding:26px 16px 40px}
+.backfoot a{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border:1px solid #efd3dc;border-radius:8px;background:#fff;color:#6e2847;font-size:13px;font-weight:700;font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;text-decoration:none}
+.backfoot a:hover{border-color:#8a3a5c;background:#fcf3f6}
+.backfoot svg{width:15px;height:15px}
+body:not(.bar-only) .backfoot{margin-left:226px}
+/* 上の帯だけのページ（マニュアルなど）：帯の分だけ下げる。ハンバーガーは出さない */
+body.bar-only{padding-top:56px}
+body.bar-only .wrap{margin-left:0;padding-top:0}
+body.bar-only .menubtn{display:none!important}
+/* 戻るボタンが入る分、少し狭い画面では日付を隠して1行に収める */
+@media (max-width:1180px){
+  .bar .date{display:none}
+}
+@media (max-width:900px){
+  .bar{padding:0 12px 0 10px;gap:10px;flex-wrap:wrap;height:auto;min-height:56px}
+  .bar .search{order:9;flex:1 1 100%;margin:0 0 10px}
+  .bar{position:sticky}
+  .bar .date,.bar .user .nm,.bar .logout span,.bar .back span{display:none}
+  .bar .back{padding:0 6px}
+  body:not(.bar-only) .backfoot{margin-left:0}
+  .bar .logout{padding:0 8px}
+  .bar .r{margin-left:auto}
+  .menubtn{display:flex}
+  /* 左のメニューは、ハンバーガーを押すと左から出てくる */
+  .side{top:0;width:min(82vw,300px);z-index:50;transform:translateX(-102%);transition:transform .22s ease;box-shadow:0 0 30px rgba(0,0,0,.18)}
+  body.menu-open .side{transform:none}
+  .side .close{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font-weight:700;color:var(--wine);font-size:14px}
+  .side .close button{border:0;background:none;color:var(--sub);width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
+  .side .close svg{width:20px;height:20px}
+  .scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(40,20,30,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+  body.menu-open .scrim{opacity:1;pointer-events:auto}
+  body.menu-open{overflow:hidden}
+  .wrap{margin-left:0;padding-top:0}
+  .layout{padding:12px 16px}
+  body.bar-only{padding-top:0}
+  .pagehead{padding:0 16px}
+  .pagehead .in{height:auto;min-height:72px;padding:12px 0;flex-wrap:wrap}
+  .pagehead h1{font-size:18px;white-space:normal}
+  .pagehead .r{margin-left:0;width:100%;flex-wrap:wrap;white-space:normal}
+  .title h1{font-size:18px}
+  .title .upd{font-size:11px}
+}
+@media (max-width:520px){
+  .title{flex-wrap:wrap}
+  .title .upd{margin-left:0;width:100%}
+}
+
+</style>
+<style>
+  :root{
+    --ink:#000; --sub:#666; --faint:#999; --pale:#ccc;
+    --bg:#fefcfd; --card:#fff; --line:#e6e6e6; --line2:#eee;
+    --pink:#C9898E; --pink-bg:#FDF0F2; --pink-line:#EDD5D8;
+    --gold:#C4A882; --sage:#8FAF9F; --sage-bg:#F4F9F6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP",Arial,sans-serif;
+    line-height:1.85;font-size:14px;font-weight:400;-webkit-font-smoothing:antialiased}
+
+  /* 題名の帯は共通の部品（assets/shell.css の .pagehead）。マニュアルの本文の幅に合わせる */
+  .pagehead .in{max-width:1080px}
+
+  .layout{max-width:1120px;margin:0 auto;padding:34px 20px 90px;display:grid;grid-template-columns:200px 1fr;gap:40px}
+  nav{position:sticky;top:16px;align-self:start;font-size:12.5px;max-height:calc(100vh - 40px);overflow-y:auto}
+  nav .navtitle{font-size:9px;letter-spacing:.24em;color:var(--faint);font-style:italic;margin:0 0 12px}
+  nav a{display:block;color:var(--sub);text-decoration:none;padding:5px 0 5px 10px;border-left:1px solid var(--line)}
+  nav a:hover{color:#6e2847;border-left-color:#6e2847}
+  main{min-width:0}
+
+  /* 見出し：英字ラベル＋黒の左線（B案） */
+  h2{font-size:15px;margin:48px 0 14px;font-weight:600;letter-spacing:.06em;
+     border-left:3px solid #6e2847;padding-left:9px;scroll-margin-top:16px}
+  h2 .num{font-size:9px;letter-spacing:.15em;color:var(--faint);
+     font-style:italic;font-weight:400;margin-right:10px}
+  h3{font-size:13px;margin:28px 0 8px;font-weight:600;letter-spacing:.04em;color:var(--sub)}
+  p{margin:11px 0}
+  a{color:var(--pink)}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);
+    border:1px solid var(--line);margin:14px 0;font-size:13.5px}
+  th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--line2);vertical-align:top}
+  th{background:#fafafa;font-weight:500;font-size:10px;color:var(--faint);
+     letter-spacing:.14em;white-space:nowrap;font-style:italic}
+  tr:last-child td{border-bottom:0}
+  th:not(:last-child),td:not(:last-child){border-right:1px solid var(--line2)}
+  td.k{white-space:nowrap;color:#000}
+  code{background:#f0f0f0;padding:1px 6px;font-size:12.5px;
+    font-family:"SF Mono",Menlo,Consolas,monospace}
+
+  /* 注意書き：地は白。色は左の線だけ */
+  .note,.warn,.ok,.menu{padding:13px 17px;margin:15px 0;font-size:13.5px;
+    background:var(--card);border:1px solid var(--line);border-left:3px solid #000}
+  .warn{border-left-color:var(--pink);background:var(--pink-bg);border-color:var(--pink-line)}
+  .ok{border-left-color:var(--sage);background:var(--sage-bg);border-color:#e2ece6}
+  .menu{border-left-color:var(--gold)}
+  .lbl{display:block;font-size:10px;letter-spacing:.16em;margin-bottom:5px;color:var(--sub)}
+  .warn .lbl{color:var(--pink)} .ok .lbl{color:var(--sage)} .menu .lbl{color:var(--gold)}
+
+  .menulist{margin:0}
+  .menulist dt{color:#000;margin-top:13px;font-size:13.5px}
+  .menulist dt:first-of-type{margin-top:2px}
+  .menulist dd{margin:1px 0 0;color:var(--sub);font-size:13px;line-height:1.7}
+  ol,ul{margin:11px 0;padding-left:1.4em}
+  li{margin:5px 0}
+  ol.steps{counter-reset:s;list-style:none;padding:0}
+  ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);
+    padding:13px 17px 13px 48px;position:relative;margin-bottom:8px}
+  ol.steps li::before{content:counter(s);position:absolute;left:17px;top:13px;
+    color:var(--pale);font-size:13px;font-style:italic}
+  ol.steps li a{color:#000;text-decoration:none;border-bottom:1px solid var(--pink)}
+  ol.steps li a:hover{color:var(--pink)}
+  .stepref{color:var(--pink)}
+  ol.legend{list-style:none;padding:0;margin:14px 0 0;counter-reset:lg}
+  ol.legend li{counter-increment:lg;position:relative;padding-left:30px;margin:8px 0;font-size:13.5px}
+  ol.legend li::before{content:counter(lg);position:absolute;left:0;top:3px;
+    background:var(--pink);color:#fff;width:18px;height:18px;border-radius:50%;
+    font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
+
+  .shotwrap{position:relative;display:inline-block;max-width:100%;
+    border:1px solid var(--line);background:#fff;margin:12px 0 0}
+  .shotwrap img{display:block;width:100%;height:auto}
+  .bx{position:absolute;left:var(--l);top:var(--t);width:var(--w);height:var(--h);
+    border:2px solid var(--pink);box-shadow:0 0 0 2px rgba(201,137,142,.16)}
+  .bx i{position:absolute;left:3px;top:3px;background:var(--pink);color:#fff;
+    width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;
+    display:flex;align-items:center;justify-content:center;line-height:1}
+  figure{margin:14px 0 0}
+  ol.steps figure{margin:12px 0 4px}
+  ol.steps .shotwrap{max-width:100%}
+  figcaption{font-size:12.5px;color:var(--faint);margin-top:9px}
+
+  ol.steps ol.legend li{background:none;border:0;padding:0 0 0 30px;margin:8px 0}
+  ol.steps ol.legend li::before{left:0;top:3px;color:#fff;font-style:normal;font-size:11px}
+  .tag{display:inline-block;padding:1px 8px;font-size:11px;white-space:nowrap;border:1px solid #ccc;color:var(--sub)}
+  footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:11px;color:var(--faint);letter-spacing:.04em}
+  @media (max-width:820px){
+    .layout{grid-template-columns:1fr;padding:24px 16px 60px;gap:18px}
+    nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:12px}
+    nav a{display:inline-block;margin:2px 6px 2px 0;border-left:0;padding:3px 0}
+    .tablewrap{overflow-x:auto}
+    th{white-space:normal}
+  }
+  @media print{body{background:#fff}.bar{display:none}body.bar-only{padding-top:0}
+    .layout{display:block;padding:0}nav{display:none}h2{page-break-after:avoid}}
+  pre.ex{background:#fafafa;border:1px solid var(--line);padding:12px 16px;margin:10px 0 4px;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Noto Sans JP",sans-serif;
+    font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-all}
+  table.flow td.rp{white-space:pre-wrap;font-size:12.5px;line-height:1.7}
+  table.flow td.k{white-space:normal;min-width:9em}
+  table.flow{min-width:760px}
+  p.cnt{margin:4px 0 12px;font-size:12.5px;color:var(--sub)}
+  @media print{pre.ex{page-break-inside:avoid}h3{page-break-after:avoid}table.flow{min-width:0;font-size:11px}table.flow td.rp{font-size:10.5px}table.flow tr{page-break-inside:avoid}}
+
+  .lead{font-size:13px;color:var(--sub);letter-spacing:.04em;margin:0 0 6px}
+  .tpl{position:relative}
+  .tpl pre.ex{background:#FFF7F8;border-color:var(--pink-line);padding-right:90px}
+  .cp{position:absolute;top:8px;right:8px;font:inherit;font-size:12px;padding:3px 12px;background:#fff;color:#6e2847;
+    border:1px solid var(--pink-line);cursor:pointer}
+  .cp:hover{border-color:#6e2847}
+  ol.steps .who{font-size:12px;color:#6e2847;letter-spacing:.04em}
+  ul.check{list-style:none;padding:0}
+  ul.check li{padding-left:1.6em;position:relative}
+  ul.check li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:1px solid #999;background:#fff}
+  nav a.sub{padding-left:22px;font-size:12px}
+  @media (max-width:820px){nav a.sub{display:none}.tpl pre.ex{padding:42px 14px 12px}}
+  @media print{.cp{display:none}}
+</style>
+</head>
+<body data-page="docs">
+<header class="pagehead"><div class="in"><svg class="pic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 013 3v14a2 2 0 00-2-2H2z"/><path d="M22 4h-7a3 3 0 00-3 3v14a2 2 0 012-2h8z"/></svg><div class="tt"><p class="en">MANUAL</p><h1>店舗サポート利用マニュアル</h1></div><div class="r">2026年12月18日</div></div></header>
+<div class="layout"><nav><p class="navtitle">もくじ</p>
+<a href="#s0">このマニュアルの使い方</a>
+<a href="#s1">1. 問い合わせの基本ルール</a>
+<a href="#s2">2. 問い合わせから対応完了までの流れ</a>
+<a href="#s3">3. 問い合わせテンプレート一覧</a>
+<a href="#tp①" class="sub">① 航空券の予約・手配</a>
+<a href="#tp②" class="sub">② ホテル予約</a>
+<a href="#tp③" class="sub">③ 住居・寮に関する問い合わせ</a>
+<a href="#tp④" class="sub">④ 入職手続き</a>
+<a href="#tp⑤" class="sub">⑤ 退職手続き</a>
+<a href="#tp⑥" class="sub">⑥ 備品購入申請</a>
+<a href="#tp⑦" class="sub">⑦ 設備修理</a>
+<a href="#tp⑧" class="sub">⑧ Zoom関連</a>
+<a href="#tp⑨" class="sub">⑨ ペンギンシステム</a>
+<a href="#tp⑩" class="sub">⑩ 日報関連</a>
+<a href="#tp⑪" class="sub">⑪ お客様対応について</a>
+<a href="#tp⑫" class="sub">⑫ BFクレジット</a>
+<a href="#s4">4. テンプレートに該当しない問い合わせ</a>
+<a href="#s5">5. 投稿前チェック</a>
+</nav><main>
+<p class="lead">問い合わせ方法・対応の流れ・専用テンプレート集</p>
+<div class="note">店舗に関する疑問・問い合わせ・申請・トラブルは、原則として「店舗サポート」グループへ集約してください。<br>テンプレートに沿って必要事項を記載することで、確認のやりとりを減らし、スムーズな対応につなげます。</div>
+<h2 id="s0"><span class="num">00</span>このマニュアルの使い方</h2><ul><li>問い合わせをする前に、該当するテンプレートを確認してください。</li><li>テンプレートをコピーし、必要項目をできるだけ埋めて投稿してください。</li><li>対応期限がある場合は、希望日・期限を必ず明記してください。</li></ul>
+<h2 id="s1"><span class="num">01</span>問い合わせの基本ルール</h2><h3>問い合わせ先</h3><p>店舗に関する疑問・問い合わせ・申請は、原則としてLINE WORKSの「店舗サポート」グループへ投稿してください。</p>
+<table><tr><th>対応時間</th><th>時間</th></tr><tr><td class="k">平日</td><td>8:00～17:00</td></tr><tr><td class="k">土日祝日</td><td>9:00～18:00</td></tr></table><p class="cnt">対応時間を過ぎてからの問い合わせは翌日の対応となります。</p>
+<ul><li>個人宛てにバラバラに連絡するのではなく、まず店舗サポートへ集約します。</li><li>問い合わせ内容に合った専用テンプレートを使用してください。</li><li>対応期限・希望日がある場合は、投稿時に必ず記載してください。</li></ul>
+<div class="warn"><span class="lbl">至急のとき</span>緊急性が高い場合は本文の冒頭に【至急】と記載し、「店舗サポート」グループへ投稿、必要に応じて店舗サポート室の個人アカウントへ別途連絡してください。</div>
+<h3>投稿時に気をつけること</h3><ul><li>「いつまでに対応が必要か」「何を確認・対応してほしいか」を具体的に記載してください。</li><li>エラーや設備不具合などは、スクリーンショット・写真・動画があると確認がスムーズです。</li><li>すでに試した対応や現在の状況も、分かる範囲で記載してください。</li><li>情報が不足している場合、店舗サポート室から追加確認を行うことがあります。</li></ul>
+<h2 id="s2"><span class="num">02</span>問い合わせから対応完了までの流れ</h2><ol class="steps">
+<li><span class="who">店舗スタッフ</span><br>問い合わせ内容を整理し、該当するテンプレートを使用して「店舗サポート」グループへ投稿します。<br>対応期限・希望日がある場合は必ず記載します。必要に応じて写真・スクリーンショット等を添付します。</li>
+<li><span class="who">店舗サポート室</span><br>投稿内容を確認し、必要事項の確認・一次対応を行います。</li>
+<li><span class="who">店舗サポート室</span><br>内容に応じて、システム・人事労務・経理などの業務担当者へ振り分けます。</li>
+<li><span class="who">店舗サポート室・業務担当者</span><br>確認・対応を進め、必要に応じて店舗スタッフへ状況や結果を連絡します。</li>
+<li><span class="who">店舗サポート室</span><br>対応結果を共有し、問い合わせを完了します。追加対応が必要な場合は継続して案内します。</li>
+</ol><div class="note"><span class="lbl">店舗スタッフの方へ</span>投稿後は店舗サポート室からの確認・返信をお待ちください。追加情報の依頼があった場合は、速やかに返信をお願いします。</div>
+<h2 id="s3"><span class="num">03</span>問い合わせテンプレート一覧</h2><p>該当する項目をコピーして、LINE WORKSの「店舗サポート」グループに貼り付けて使用してください。不要な項目は「該当なし」と記載してください。</p>
+<h3 id="tp①">① 航空券の予約・手配</h3><div class="tpl"><button type="button" class="cp" data-for="t1">コピー</button><pre class="ex" id="t1">【航空券手配依頼】
+■ 申請者：
+■ 店舗名：
+■ 利用者氏名（搭乗者名・ローマ字）：
+■ 出発日：
+■ 出発空港：
+■ 到着空港：
+■ 希望出発時間：
+■ 希望到着時間：
+■ 希望便・航空会社（あれば）：
+■ 往復／片道：
+■ 帰りの出発日：
+■ 帰りの出発空港・到着空港：
+■ 荷物の預け入れ：あり／なし
+■ 希望対応期限：
+■ その他希望・備考：</pre></div>
+<div class="warn"><span class="lbl">注意</span>搭乗者名は本人確認書類と同じ表記で入力してください。</div>
+<h3 id="tp②">② ホテル予約</h3><div class="tpl"><button type="button" class="cp" data-for="t2">コピー</button><pre class="ex" id="t2">【ホテル予約依頼】
+■ 申請者：
+■ 店舗名：
+■ 宿泊者氏名：
+■ 宿泊人数：
+■ チェックイン日：
+■ チェックアウト日：
+■ 宿泊先希望エリア：
+■ 希望予算（1泊あたり）：
+■ 禁煙／喫煙：
+■ 部屋タイプ・希望条件：
+■ 宿泊理由・利用目的：
+■ 希望対応期限：
+■ その他希望・備考：</pre></div>
+<h3 id="tp③">③ 住居・寮に関する問い合わせ</h3><div class="tpl"><button type="button" class="cp" data-for="t3">コピー</button><pre class="ex" id="t3">【住居・寮関連の問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 対象者氏名：
+■ 問い合わせ内容：（新規入居／退去／設備不具合／その他）
+■ 希望対応日：
+■ 現在の状況：
+■ 住所・物件名（必要な場合）：
+■ 写真・資料：あり／なし
+■ その他備考：</pre></div>
+<h3 id="tp④">④ 入職手続き</h3><div class="tpl"><button type="button" class="cp" data-for="t4">コピー</button><pre class="ex" id="t4">【入職手続き依頼】
+■ 申請者：
+■ 店舗名：
+■ 入職者氏名：
+■ 入職予定日：
+■ 雇用形態：
+■ 勤務店舗：
+■ 週の勤務日数・勤務時間：
+■ 必要書類の回収状況：
+■ その他共有事項：</pre></div>
+<h3 id="tp⑤">⑤ 退職手続き</h3><div class="tpl"><button type="button" class="cp" data-for="t5">コピー</button><pre class="ex" id="t5">【退職手続き依頼】
+■ 申請者：
+■ 店舗名：
+■ 退職者氏名：
+■ 退職希望日：
+■ 最終出勤日：
+■ 退職理由（共有可能な範囲）：
+■ 貸与物の返却状況：
+■ 本人への確認状況：
+■ その他共有事項：</pre></div>
+<h3 id="tp⑥">⑥ 備品購入申請</h3><div class="tpl"><button type="button" class="cp" data-for="t6">コピー</button><pre class="ex" id="t6">【備品購入申請】
+■ 申請者：
+■ 店舗名：
+■ 購入希望商品：
+■ 商品URL・商品画像：
+■ 数量：
+■ 金額：
+■ 購入理由・使用目的：
+■ 希望納期：
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑦">⑦ 設備修理</h3><div class="tpl"><button type="button" class="cp" data-for="t7">コピー</button><pre class="ex" id="t7">【設備修理依頼】
+■ 申請者：
+■ 店舗名：
+■ 設備名：
+■ 不具合の内容：
+■ 不具合が発生した日：
+■ 現在の使用状況：
+■ エラー表示・症状：
+■ 写真・動画：あり／なし
+■ 修理希望日・対応可能日時：
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑧">⑧ Zoom関連</h3><div class="tpl"><button type="button" class="cp" data-for="t8">コピー</button><pre class="ex" id="t8">【Zoom関連問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 問い合わせ内容：（ログイン／接続／音声／映像／録画／その他）
+■ 発生日時：
+■ 使用端末：
+■ 表示されているエラー：
+■ 試した対応：
+■ スクリーンショット：あり／なし
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑨">⑨ ペンギンシステム</h3><div class="tpl"><button type="button" class="cp" data-for="t9">コピー</button><pre class="ex" id="t9">【ペンギンシステム問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 対象者・対象データ：
+■ 問い合わせ内容：（入力／修正／確認／エラー／その他）
+■ 対象日・対象期間：
+■ 現在の状況：
+■ 修正・確認してほしい内容：
+■ スクリーンショット：あり／なし
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑩">⑩ 日報関連</h3><div class="tpl"><button type="button" class="cp" data-for="t10">コピー</button><pre class="ex" id="t10">【日報関連問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 対象者：
+■ 対象日：
+■ 問い合わせ内容：（未入力／修正／入力方法／数値確認／その他）
+■ 現在の状況：
+■ 修正・確認してほしい内容：
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑪">⑪ お客様対応について</h3><div class="tpl"><button type="button" class="cp" data-for="t11">コピー</button><pre class="ex" id="t11">【お客様対応相談】
+■ 申請者：
+■ 店舗名：
+■ 問い合わせ内容：
+■ 発生日時：
+■ 現在の状況・経緯：
+■ 店舗側で実施した対応：
+■ お客様のご要望：
+■ 希望する対応・確認事項：
+■ 緊急度：
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h3 id="tp⑫">⑫ BFクレジット</h3><div class="tpl"><button type="button" class="cp" data-for="t12">コピー</button><pre class="ex" id="t12">【BFクレジット問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 問い合わせ内容：（決済／審査／利用方法／エラー／その他）
+■ 対象日：
+■ 対象金額：
+■ 現在の状況：
+■ エラー内容・表示画面：
+■ 確認してほしいこと：
+■ 希望対応期限：
+■ その他備考：</pre></div>
+<h2 id="s4"><span class="num">04</span>テンプレートに該当しない問い合わせ</h2><p>一覧に該当する項目がない場合は、以下の共通テンプレートを使用してください。</p><h3>共通問い合わせテンプレート</h3><div class="tpl"><button type="button" class="cp" data-for="t99">コピー</button><pre class="ex" id="t99">【問い合わせ】
+■ 申請者：
+■ 店舗名：
+■ 問い合わせ内容：
+■ 現在の状況・経緯：
+■ 確認・対応してほしいこと：
+■ 希望対応期限：
+■ 緊急度：（至急／通常／低）
+■ 添付資料・写真：あり／なし
+■ その他備考：</pre></div>
+<h2 id="s5"><span class="num">05</span>投稿前チェック</h2><ul class="check"><li>問い合わせ内容に合ったテンプレートを選んでいる</li><li>必要項目を記入している</li><li>対応期限・希望日がある場合は記載している</li><li>必要な写真・スクリーンショットを添付している</li></ul>
+<footer>2026年12月18日</footer></main></div>
+<script>
+document.querySelectorAll('.cp').forEach(function(btn){btn.addEventListener('click',function(){
+  var t=document.getElementById(btn.dataset.for).textContent;
+  var done=function(){btn.textContent='コピーしました';setTimeout(function(){btn.textContent='コピー'},1800)};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,fb)}else{fb()}
+  function fb(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}document.body.removeChild(a)}
+})});
+</script></body></html>
